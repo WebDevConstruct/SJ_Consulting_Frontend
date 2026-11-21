@@ -14,6 +14,7 @@ import {SettingUpAccount} from "@components/SettingUpAccount";
 import {useDashboardPreview} from "../../../../hooks/use-dashboard-preview";
 import { LeaderboardPreview } from "@/components/dashboard/leaderboard-preview";
 import { PerformanceAnalysis } from "@/components/dashboard/performance-analysis";
+import Image from "next/image";
 import {UndergraduateExamCountdown} from "@/components/dashboard/undergraduate-exam-countdown";
 export default function UndergraduateDashboardPage() {
   //const { user } = useSession();
@@ -22,7 +23,9 @@ export default function UndergraduateDashboardPage() {
 
 
    const route = useRouter();
-    const supabase = createClient();
+    const supabase= createClient();
+    const [avatarurl, setAvatarurl] = useState("")
+    const [ userId, setUserId] = useState<string>("");
       const {accountCompletionState,  setAccountCompletionState,
         accountCompleteSuccess, collegeValue, departmentValue, facultyValue, setAccountCompleteSuccess, setDepartmentValue, setCollegeValue, setFacultyValue} = useGlobalContext()
   //  const accountVerification_needed = mockApi?.getCurrentUser()?.accountVerification === null ? true : false;
@@ -31,11 +34,50 @@ export default function UndergraduateDashboardPage() {
     
        const {showToast} = useStatusToast()
   
+
+// const avatarUrl = data.publicUrl;
+
+       const avatarfunc = async()=> {
+        const currentUser = await supabase?.auth?.getUser();
+        const getId = currentUser?.data?.user?.id
+        if (getId?.length){
+        const {data, error} = await supabase.from("users")
+        ?.select("username, avatar_url")
+        ?.eq("id", getId)
+        ?.maybeSingle();
+       
+       const { data  : AvatarIcon} = supabase.storage
+  .from("avatars")
+  .getPublicUrl(data?.avatar_url); 
+
+        if(!data && error){
+          showToast({
+            kind : "error",
+            title : "Avatar Error",
+            message : "Kindly Check your internet connection"
+          })
+
+        }
+        if(!AvatarIcon && data?.avatar_url === null){
+           showToast({
+            kind : "error",
+            title : "Incomplete Configuration",
+            message : "User Exists, But Profile Photo not set."
+          })
+        }
+        if(data?.avatar_url){
+          setAvatarurl(AvatarIcon?.publicUrl)
+        }
+      }
+       }
+
+       //
     const UserRetrievalFunc = async()=> {
       await supabase?.auth?.getUser()
       .then((response)=> {
         if(response?.data?.user){
           setUserAuthInfo(response?.data?.user?.user_metadata as unknown as usermetadata)
+          setUserId(response?.data?.user?.id || "");
         }
       }).catch((error)=> {
        showToast({
@@ -51,6 +93,7 @@ export default function UndergraduateDashboardPage() {
     useEffect(()=> {
        async function RetrievalFromSupabase(){
         await UserRetrievalFunc()
+        await avatarfunc();
        }
        RetrievalFromSupabase();
     },[])
@@ -75,7 +118,9 @@ export default function UndergraduateDashboardPage() {
   = userAuthInfo?.account_verification
    && Object.keys(userAuthInfo?.account_verification).length === 0 ? true : false;
   
-  console.log("checkAspirantMetaData", checkAspirantMetaData)
+  //console.log("checkAspirantMetaData", checkAspirantMetaData)
+
+  
   return (
     <div className={`relative
           ${ checkAspirantMetaData === true &&
@@ -128,7 +173,12 @@ export default function UndergraduateDashboardPage() {
  <Link href="/dashboard/undergraduate/profile"
  className="border border-gold-300 dark:bg-ink-soft 
   d w-[50px] h-10 rounded-full bg-paper-soft justify-end">
+    {avatarurl?.length > 0 ? (
+      <Image  src={avatarurl} width={80}
+       height={80} className="w-full rounded-full h-full text-ink dark:text-paper-surface" alt={"AvatarIcon"}/>
+    ) : (
           <User className="h-10 w-10 p-3 text-ink dark:text-paper-surface"/>
+    )}
           </Link>
           </div>
        
@@ -170,6 +220,7 @@ export default function UndergraduateDashboardPage() {
       />
 
       <LeaderboardPreview
+     
         preview={preview}
         loading={loading}
         error={error}

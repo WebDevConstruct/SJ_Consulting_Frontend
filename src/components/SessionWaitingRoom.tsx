@@ -85,12 +85,14 @@ export default function SessionWaitingRoom({
         </div>
 
         <h2 className="text-xl font-bold text-slate-900">
-          Submission received
+         Waiting Room,  Submission received
         </h2>
-
+  <p className="font-bold text-slate-900">
+    Submission received
+  </p>
         <p className="mt-2 text-sm leading-relaxed text-slate-600">
           You have completed this {isMultiplayer ? "multiplayer" : "peer"}{" "}
-          session. Please wait while the remaining participants finish or the
+          session, an Please wait while the remaining participants finish or the
           session timer runs out.
         </p>
 

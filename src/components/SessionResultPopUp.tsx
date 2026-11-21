@@ -55,7 +55,7 @@ const notificationToUse = notificationValue || notification
     : isPeerWinner
       ? "You finished in 1st place and earned 3 leaderboard points."
       : isPeerParticipant
-        ? "You earned 1 leaderboard point for participating. Another attempt brings you closer to the top."
+        ? "Better Luck Next Time, Your opponent won this one!!!"
         : notificationToUse.body;
 
   const theme = isSolo

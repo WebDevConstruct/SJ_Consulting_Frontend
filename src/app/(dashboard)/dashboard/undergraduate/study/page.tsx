@@ -5,6 +5,11 @@ import { GlossyCard } from "@/components/study/glossy-card";
 import { AccountCompletionRequired } from "@/components/SettingUpModals/AccounCompletionRequired";
 import {useGlobalContext} from "../../../../../../Context"
 import {useStatusToast} from "@/components/ui/status-toast";
+import { useEffect } from "react";
+import { createClient} from "@lib/supabase/client";
+import { type usermetadata} from "@/types/UserTypes";
+
+const supabase  = createClient();
 type Modal =
   | "none"
   | "subject-select"
@@ -19,20 +24,26 @@ type Modal =
 export default function StudyHubPage() {
   const {showToast} = useStatusToast();
 
-const {userAuthInfo} = useGlobalContext()
+const {userAuthInfo, setUserAuthInfo} = useGlobalContext()
 
   const router = useRouter();
-  
-
-
-  
-
-
-
-
-
-
-
+  //UPDATING THE USER INFO
+  const UpdateUserInfo = async()=> {
+    await supabase.auth.getUser()
+    .then((response)=> {
+      if(response?.data?.user){
+        setUserAuthInfo(response?.data?.user?.user_metadata as unknown as usermetadata)
+      }
+    }).catch((error)=> {
+   alert("User Error")
+    router?.replace("/signin")
+    })
+        
+    
+}
+useEffect(()=> {
+   UpdateUserInfo()
+},[])
 
 //CHECKING RESULT AFTERWARDS
 

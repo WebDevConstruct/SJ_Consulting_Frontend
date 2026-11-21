@@ -51,7 +51,7 @@ export function DashboardShell({ navItems, children }: DashboardShellProps) {
          md:flex">
         <Link href="/" className="focus-gold px-7 pt-8">
           <span className="font-display text-[20px] leading-none">
-            SJ <span className="text-gold-foil">Consult</span>
+            SJ <span className="text-gold-foil">Eduhub</span>
           </span>
         </Link>
 

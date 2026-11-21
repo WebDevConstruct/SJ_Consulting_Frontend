@@ -333,7 +333,7 @@ const StudyCoursePage = () => {
           ...acceptedSession,
           status: "running",
        // started_at : started?.started_at,
-          submit_deadline: started.submit_deadline,
+          submit_deadline: started?.submit_deadline,
         } );
         console.log("Peer session started:", started);
        if(!started?.status){
@@ -361,6 +361,7 @@ const StudyCoursePage = () => {
      setRecipientSession(getSession);
         if(getSession?.status === "running"){
             setRunnerOpen(true);
+              closeAll()
             console.log(runnerOpen);
             
         }else{
@@ -381,8 +382,6 @@ const StudyCoursePage = () => {
      })
    
     
-  }finally{
-  closeAll()
   }
   }
     const handleRunnerFinish = (result: SubmitCbtSessionResult) => {
@@ -449,6 +448,22 @@ const StudyCoursePage = () => {
           </p>
         </header>
 
+
+      <PendingPeerInvites
+              userId = {userIdTransfer}
+              onAccepted={(session) => {
+                setRecipientSession(session);
+                setRunnerMode("exam");
+                setModal("timing");
+              }}
+              setRunningSession={setRunnerOpen}
+              
+            
+                // In the next step, replace this with a dedicated
+                // get_peer_session(sessionId) RPC so the invitee receives
+                // the exact same question snapshot without creating a new session.
+              
+            />
         <section className="mt-10 grid gap-4">
           <div className="rounded-2xl border border-paper-line bg-paper p-6 dark:border-ink-line dark:bg-ink-soft">
             <div className="flex items-center  gap-4 justify-start">
@@ -456,6 +471,8 @@ const StudyCoursePage = () => {
                 <User className="h-5 w-5 text-ink " />
               </div>
 
+
+  
               <div>
                 <h2 className="text-xl font-bold">Solo</h2>
 
@@ -560,6 +577,7 @@ const StudyCoursePage = () => {
                       : acceptedSession && acceptedSession?.question_count > 0 ?
                         acceptedSession?.question_count  :  recipientSession &&recipientSession?.question_count > 0 ? recipientSession?.question_count : 0}
                     minutes={
+                      activeSession?.kind === "solo" && activeSession?.duration_seconds ? activeSession?.duration_seconds / 60 : 
                        acceptedSession?.kind === "peer" && acceptedSession?.duration_seconds > 0
                         ? acceptedSession?.duration_seconds / 60 
                          : recipientSession?.kind === "peer" && recipientSession?.duration_seconds > 0 
@@ -609,21 +627,7 @@ const StudyCoursePage = () => {
               combinations={[]}
             //  onStart={handleSoloTrackSelected}
             />
-            <PendingPeerInvites
-              userId = {userIdTransfer}
-              onAccepted={(session) => {
-                setRecipientSession(session);
-                setRunnerMode("exam");
-                setModal("timing");
-              }}
-              setRunningSession={setRunnerOpen}
-              
-            
-                // In the next step, replace this with a dedicated
-                // get_peer_session(sessionId) RPC so the invitee receives
-                // the exact same question snapshot without creating a new session.
-              
-            />
+    
        
             
     </main>

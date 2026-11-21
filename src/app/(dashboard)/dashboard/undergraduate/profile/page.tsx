@@ -86,7 +86,7 @@ const { showToast } = useStatusToast()
       } = await supabase.auth.getUser();
 
       if (userError || !user) {
-        router.replace("/sign-in");
+        router.replace("/signin");
         return;
       }
 
@@ -431,7 +431,7 @@ const { showToast } = useStatusToast()
 
     try {
       await supabase.auth.signOut();
-      router.replace("/sign-in");
+      router.replace("/signin");
     } catch (error) {
       console.error("Failed to sign out:", error);
       setIsSigningOut(false);
@@ -461,7 +461,7 @@ const { showToast } = useStatusToast()
 
           <button
             type="button"
-            onClick={() => router.replace("/sign-in")}
+            onClick={() => router.replace("/signin")}
             className="focus-gold mt-6 w-full rounded-sm border border-gold-400 bg-gold-metal-soft px-6 py-3 text-14px font-semibold text-ink shadow-gold"
           >
             Go to sign in

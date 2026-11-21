@@ -44,7 +44,7 @@ export function Navbar() {
           onClick={() => setMobileOpen(false)}
         >
           <span className="font-display text-[22px] leading-none tracking-tight">
-            SJ <span className="text-gold-foil">Consult</span>
+            SJ <span className="text-gold-foil">Eduhub</span>
           </span>
         </Link>
         </div>

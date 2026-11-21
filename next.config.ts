@@ -16,7 +16,7 @@ const nextConfig: NextConfig = {
         protocol: "https",
         hostname: "vudtyvykaujgyzgtymnz.supabase.co",
         port: "",
-        pathname: "/storage/v1/object/sign/avatars/**",
+        pathname: "/storage/v1/object/public/avatars/**",
       },
   ]
  }

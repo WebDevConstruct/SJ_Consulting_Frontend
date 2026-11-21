@@ -6,7 +6,7 @@ import { Footer } from "@/components/layout/footer";
 import {ContextProvider} from "../../Context";
 import {StatusToastProvider} from "@components/ui/status-toast"
 export const metadata: Metadata = {
-  title: "SJ Consult — JAMB & UNILAG Guidance, Verified",
+  title: "SJ Eduhub — JAMB & UNILAG Guidance, Verified",
   description:
     "Verified JAMB guidelines, real past questions, and one-on-one guidance for aspirants and UNILAG undergraduates.",
 };
@@ -32,9 +32,10 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-       
+   
       </head>
-      <body>
+      <body suppressHydrationWarning>
+        
         <ContextProvider>
           <StatusToastProvider>
         <ThemeProvider>
@@ -45,8 +46,13 @@ export default function RootLayout({
         </ThemeProvider>
         </StatusToastProvider>
         </ContextProvider>
-         <script dangerouslySetInnerHTML={{ __html: NO_FLASH_SCRIPT }} />
+         
       </body>
+     
+         <script  dangerouslySetInnerHTML={{ __html: NO_FLASH_SCRIPT }} async>
+          </script> 
+
+      
     </html>
   );
 }
