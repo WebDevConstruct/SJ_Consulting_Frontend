@@ -85,7 +85,7 @@ export default function SessionWaitingRoom({
         </div>
 
         <h2 className="text-xl font-bold text-slate-900">
-         Waiting Room,  Submission received
+         Waiting Room
         </h2>
   <p className="font-bold text-slate-900">
     Submission received
