@@ -134,12 +134,15 @@ const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
   return (
     <AuthLayout
       title="Sign in"
-      subtitle="Use the username or email you signed up with."
+      subtitle="New account registration is currently unavailable."
       footerText="New to SJ Consult?"
       footerLinkHref="/signup"
       footerLinkLabel="Create an account"
     >
-      <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+     
+      <form 
+     // onSubmit={handleSubmit} 
+      className="flex flex-col gap-5">
         {/* {error ? (
           <InlineAlert tone="error">
             {error}{" "}
@@ -187,7 +190,8 @@ const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
 
         <button
           type="submit"
-          disabled={submitting}
+          disabled
+         // disabled={submitting}
           className="focus-gold mt-1 rounded-sm border border-gold-400 bg-gold-metal-soft px-6 py-3.5 text-[14.5px] font-semibold text-ink shadow-gold transition-transform hover:scale-[1.01] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:scale-100"
         >
           {submitting ? "Signing in…" : "Sign in"}

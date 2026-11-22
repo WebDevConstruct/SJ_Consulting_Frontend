@@ -281,7 +281,7 @@ const { notification, showResultForSession} = useSessionResultPopUp(supabase, us
         || submitted?.opponent?.status === "accepted" || submitted?.opponent
         ?.status === "disconnected"){
             setParticipantInfo(submitted?.opponent)
-          console.log(submitted?.opponent, "It passes the opponent information")
+         
         //  setParticipantInfo(submitted.opponent)
  //  participantsInSession();
    setWaitingRoom(true);

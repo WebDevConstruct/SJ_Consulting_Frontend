@@ -198,13 +198,16 @@ try {
   // }
 
   return (
+
+      
     <AuthLayout
       title="Create your account"
-      subtitle="A few details so we can personalize your dashboard from day one."
+      subtitle="New account registration is currently unavailable."
       footerText="Already have an account?"
       footerLinkHref="/signin"
       footerLinkLabel="Sign in"
     >
+       
       <AnimatePresence mode="wait">
         <motion.form
           key="details"
@@ -212,7 +215,7 @@ try {
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: 16 }}
           transition={{ duration: 0.3 }}
-          onSubmit={handleDetailsSubmit}
+         // onSubmit={handleDetailsSubmit}
           className="flex flex-col gap-5"
         >
           {error ? <InlineAlert tone="error">{error}</InlineAlert> : null}
@@ -302,13 +305,16 @@ try {
 
           <button
             type="submit"
-            disabled={submitting}
-            className="focus-gold mt-2 rounded-sm border border-gold-400 bg-gold-metal-soft px-6 py-3.5 text-[14.5px] font-semibold text-ink shadow-gold transition-transform hover:scale-[1.01] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:scale-100"
+            disabled
+         //   disabled={submitting}
+            className="focus-gold mt-2 rounded-sm border
+             border-gold-400 bg-gold-metal-soft px-6 py-3.5 text-[14.5px] font-semibold text-ink shadow-gold transition-transform hover:scale-[1.01] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:scale-100"
           >
             {submitting ? "Creating account…" : "Create account"}
           </button>
         </motion.form>
       </AnimatePresence>
     </AuthLayout>
+  
   );
 }

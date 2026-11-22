@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { AtSign, Mail, Phone, Send } from "lucide-react";
 import {usePathname} from "next/navigation";
+import Image from "next/image";
 const COLUMNS = [
   {
     title: "Platform",
@@ -101,8 +102,13 @@ export function Footer() {
         </div>
 
         <div className="mt-14 flex flex-col items-start justify-between gap-4 border-t border-ink-line pt-8 text-[13px] text-ivory/40 md:flex-row md:items-center">
-          <p>&copy; {new Date().getFullYear()} SJ Consult. All rights reserved.</p>
-          <p>Lagos, Nigeria &middot; Built for JAMB, WAEC, NECO & NABTEB candidates</p>
+          <p>&copy; {new Date().getFullYear()} SJ Consults. All rights reserved.</p>
+          <a href ="https://webdevconstruct.tech" className="w-[120px] h-[70px]">
+          <Image src="/images/WDCTrademark.png"  className="w-full h-full"
+          alt="The Tech consultant whom guided the creation of the website trademark" 
+          width={100} height={60} />
+          </a>
+          <p>Lagos, Nigeria &middot; Built for JAMB candidates</p>
         </div>
       </div>
     </footer>

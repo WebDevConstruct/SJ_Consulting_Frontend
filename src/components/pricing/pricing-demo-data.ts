@@ -40,31 +40,20 @@ export const pricingDemoProducts: PricingProduct[] = [
   {
     id: "demo-gst-101",
     audience: "undergraduate",
-    title: "GST 101",
-    subtitle: "Effective communication",
-    subject: "Sample Communication Course",
+    title: "ENT112",
+    subtitle: "Entrepreneurship and Innovation",
+    subject: "Entrepreneurship Course",
     objective:
       "Replace this sample with the approved course title and the specific revision objectives covered by this resource.",
     price: 3000,
     currency: "NGN",
     icon: "language",
   },
-  {
-    id: "demo-gst-102",
-    audience: "undergraduate",
-    title: "GST 102",
-    subtitle: "Critical thinking",
-    subject: "Sample General Studies Course",
-    objective:
-      "Replace this sample with the approved course title and a clear description of what the past-question resource covers.",
-    price: 3000,
-    currency: "NGN",
-    icon: "book",
-  },
+  
   {
     id: "demo-gst-103",
     audience: "undergraduate",
-    title: "GST 103",
+    title: "GST 112",
     subtitle: "Scientific thinking",
     subject: "Sample Science Course",
     objective:
