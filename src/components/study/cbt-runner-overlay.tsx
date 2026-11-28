@@ -219,12 +219,12 @@ setOpponentStatus(opponent?.status ?? null);
 
   const [opponentStatus, setOpponentStatus] =
           useState<OpponentStatus | null>(null);
-      
+      let opponentCompleted = false
 
           const refreshPeerState = async () => {
   if (!session?.session_id) return;
-let opponentCompleted = false
-if(opponentCompleted){
+
+if(opponentCompleted === false){
   const { data: participants, error } = await supabase
     .from("cbt_session_participants")
     .select("user_id, status, completed_at")

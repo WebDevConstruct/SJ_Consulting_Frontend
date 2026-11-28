@@ -194,7 +194,7 @@ if (!normalisedPhone) {
             guardian_email: isMinor ? guardianEmail.trim() : "",
             guardian_relationship: isMinor ? guardianRelationship : "",
             is_minor: isMinor,
-           // checkBoxTicked : checkBoxTicked
+            is_checked_box : checkBoxTicked
           },
         },
       });
