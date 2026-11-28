@@ -46,6 +46,101 @@ const KIND_OPTIONS: { value: SessionKind | "all"; label: string }[] = [
   { value: "multiplayer", label: "Multiplayer" },
 ];
 
+//Helpers to help best display the sessios status
+type SessionDisplayStatus =
+  | "success"
+  | "lost"
+  | "pending"
+  | "forfeited"
+  | "canceled";
+
+const STATUS_META: Record<
+  SessionDisplayStatus,
+  { label: string; className: string }
+> = {
+  success: {
+    label: "Success",
+    className:
+      "border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-300",
+  },
+  lost: {
+    label: "Lost",
+    className:
+      "border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300",
+  },
+  pending: {
+    label: "Pending",
+    className:
+      "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300",
+  },
+  forfeited: {
+    label: "Forfeited",
+    className:
+      "border-orange-500/30 bg-orange-500/10 text-orange-700 dark:text-orange-300",
+  },
+  canceled: {
+    label: "Canceled",
+    className:
+      "border-ink/20 bg-ink/5 text-ink/70 dark:border-paper/20 dark:bg-paper/10 dark:text-paper/70",
+  },
+};
+
+function getSessionDisplayStatus(
+  session: UndergraduateAnalysisResponse["sessions"][number],
+): SessionDisplayStatus {
+  const status = session.status?.toLowerCase();
+  const outcome = session.outcome?.toLowerCase();
+
+  if (
+    status === "canceled" ||
+    outcome === "canceled" ||
+    outcome === "cancelled"
+  ) {
+    return "canceled";
+  }
+
+  if (
+    status === "forfeited" ||
+    outcome === "forfeited"
+  ) {
+    return "forfeited";
+  }
+
+  if (
+    status !== "completed" ||
+    session.score_percent === null ||
+    session.score_percent === undefined
+  ) {
+    return "pending";
+  }
+
+  return session.score_percent >= 50 ? "success" : "lost";
+}
+
+// A BASUC ICON OR COMPLEMEMTARY STYLIG BASED ON THE OUTCOME..
+function SessionStatusBadge({
+  status,
+}: {
+  status: SessionDisplayStatus;
+}) {
+  const meta = STATUS_META[status];
+
+  return (
+    <span
+      className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold ${meta.className}`}
+    >
+      {meta.label}
+    </span>
+  );
+}
+const STATUS_ORDER: SessionDisplayStatus[] = [
+  "success",
+  "lost",
+  "pending",
+  "forfeited",
+  "canceled",
+];
+
 export default function UndergraduateAnalysisPage() {
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState<SessionKind | "all">("all");
@@ -102,9 +197,25 @@ export default function UndergraduateAnalysisPage() {
     runAction()
   }, [loadAnalysis]);
 
-  const sessions = data?.sessions ?? [];
-  const summary = data?.summary;
-  const chart = data?.chart ?? [];
+ const sessions = data?.sessions ?? [];
+const summary = data?.summary;
+const chart = data?.chart ?? [];
+
+const statusCounts = useMemo(() => {
+  const counts: Record<SessionDisplayStatus, number> = {
+    success: 0,
+    lost: 0,
+    pending: 0,
+    forfeited: 0,
+    canceled: 0,
+  };
+
+  for (const session of sessions) {
+    counts[getSessionDisplayStatus(session)] += 1;
+  }
+
+  return counts;
+}, [sessions]);
 
   const scoreTrend = useMemo(
     () =>
@@ -232,44 +343,61 @@ export default function UndergraduateAnalysisPage() {
           </p>
         )}
 
-        <section className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <div className="rounded-2xl border border-paper-line bg-paper p-5 dark:border-ink-line dark:bg-ink-soft">
-            <p className="text-xs text-ink/60 dark:text-paper/60">
-              Completed sessions
-            </p>
-            <p className="mt-2 font-display text-3xl">
-              {summary?.total_sessions ?? 0}
-            </p>
-          </div>
+     <section className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+  <div className="rounded-2xl border border-paper-line bg-paper p-5 dark:border-ink-line dark:bg-ink-soft">
+    <p className="text-xs text-ink/60 dark:text-paper/60">
+      Total sessions
+    </p>
+    <p className="mt-2 font-display text-3xl">
+      {summary?.total_sessions ?? sessions.length}
+    </p>
+  </div>
 
-          <div className="rounded-2xl border border-paper-line bg-paper p-5 dark:border-ink-line dark:bg-ink-soft">
-            <p className="text-xs text-ink/60 dark:text-paper/60">
-              Wins — 50% or above
-            </p>
-            <p className="mt-2 font-display text-3xl text-green-600 dark:text-green-400">
-              {summary?.wins ?? 0}
-            </p>
-          </div>
+  <div className="rounded-2xl border border-paper-line bg-paper p-5 dark:border-ink-line dark:bg-ink-soft">
+    <p className="text-xs text-ink/60 dark:text-paper/60">
+      Success — 50% or above
+    </p>
+    <p className="mt-2 font-display text-3xl text-green-600 dark:text-green-400">
+      {summary?.wins ?? statusCounts.success}
+    </p>
+  </div>
 
-          <div className="rounded-2xl border border-paper-line bg-paper p-5 dark:border-ink-line dark:bg-ink-soft">
-            <p className="text-xs text-ink/60 dark:text-paper/60">
-              Losses — below 50%
-            </p>
-            <p className="mt-2 font-display text-3xl text-red-600 dark:text-red-400">
-              {summary?.losses ?? 0}
-            </p>
-          </div>
+  <div className="rounded-2xl border border-paper-line bg-paper p-5 dark:border-ink-line dark:bg-ink-soft">
+    <p className="text-xs text-ink/60 dark:text-paper/60">
+      Lost — below 50%
+    </p>
+    <p className="mt-2 font-display text-3xl text-red-600 dark:text-red-400">
+      {summary?.losses ?? statusCounts.lost}
+    </p>
+  </div>
 
-          <div className="rounded-2xl border border-paper-line bg-paper p-5 dark:border-ink-line dark:bg-ink-soft">
-            <p className="text-xs text-ink/60 dark:text-paper/60">
-              Average score
-            </p>
-            <p className="mt-2 font-display text-3xl">
-              {summary?.average_score ?? 0}%
-            </p>
-          </div>
-        </section>
+  <div className="rounded-2xl border border-paper-line bg-paper p-5 dark:border-ink-line dark:bg-ink-soft">
+    <p className="text-xs text-ink/60 dark:text-paper/60">
+      Pending
+    </p>
+    <p className="mt-2 font-display text-3xl text-amber-600 dark:text-amber-400">
+      {statusCounts.pending}
+    </p>
+  </div>
 
+  <div className="rounded-2xl border border-paper-line bg-paper p-5 dark:border-ink-line dark:bg-ink-soft">
+    <p className="text-xs text-ink/60 dark:text-paper/60">
+      Forfeited
+    </p>
+    <p className="mt-2 font-display text-3xl text-orange-600 dark:text-orange-400">
+      {statusCounts.forfeited}
+    </p>
+  </div>
+
+  <div className="rounded-2xl border border-paper-line bg-paper p-5 dark:border-ink-line dark:bg-ink-soft">
+    <p className="text-xs text-ink/60 dark:text-paper/60">
+      Canceled
+    </p>
+    <p className="mt-2 font-display text-3xl text-ink/70 dark:text-paper/70">
+      {statusCounts.canceled}
+    </p>
+  </div>
+</section>
         <section className="mt-6 rounded-2xl border border-paper-line bg-paper p-5 dark:border-ink-line dark:bg-ink-soft">
           <h2 className="text-sm font-medium text-ink/70 dark:text-paper/70">
             Score trend ({sessions.length} session
@@ -352,38 +480,63 @@ export default function UndergraduateAnalysisPage() {
                 No completed undergraduate CBT sessions match your filters.
               </div>
             ) : (
-              sessions.map((session) => (
-                <Link
-                  key={session.id}
-                  href={`/dashboard/undergraduate/analysis/${session.id}`}
-                  className="flex items-center justify-between gap-4 bg-paper px-5 py-4 transition-colors hover:bg-paper-soft dark:bg-ink dark:hover:bg-ink-surface"
-                >
-                  <div>
-                    <p className="text-sm font-semibold">
-                      {session.course_code} · {session.course_title}
-                    </p>
+             sessions.map((session) => {
+  const displayStatus = getSessionDisplayStatus(session);
+  const sessionDate =
+    session.completed_at ?? session.attempted_at;
 
-                    <p className="mt-1 text-xs capitalize text-ink/55 dark:text-paper/55">
-                      {session.kind} · {session.mode} ·{" "}
-                      {session.question_count} questions
-                    </p>
-                  </div>
+  return (
+    <Link
+      key={session.id}
+      href={`/dashboard/undergraduate/analysis/${session.id}`}
+      className="flex items-center justify-between gap-4 bg-paper px-5 py-4 transition-colors hover:bg-paper-soft dark:bg-ink dark:hover:bg-ink-surface"
+    >
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-sm font-semibold">
+            {session.course_code} · {session.course_title}
+          </p>
+<span
+  className={`text-xs font-semibold ${
+    session.result === "win"
+      ? "text-green-600 dark:text-green-400"
+      : session.result === "loss"
+        ? "text-red-600 dark:text-red-400"
+        : "text-ink/50 dark:text-paper/50"
+  }`}
+>
+  {session.result === "win"
+    ? "Win"
+    : session.result === "loss"
+      ? "Loss"
+      : "Pending"}
+</span>
+       {/* //   <SessionStatusBadge status={displayStatus} /> */}
+        </div>
 
-                  <div className="text-right">
-                    <p className="text-sm font-semibold text-gold-700 dark:text-gold-200">
-                      {session.score_percent === null
-                        ? "Pending"
-                        : `${session.score_percent}%`}
-                    </p>
+        <p className="mt-1 text-xs capitalize text-ink/55 dark:text-paper/55">
+          {session.kind} · {session.mode} ·{" "}
+          {session.question_count} questions
+        </p>
+      </div>
 
-                    <p className="mt-1 text-xs text-ink/45 dark:text-paper/45">
-                      {new Date(
-                        session.completed_at ?? session.attempted_at,
-                      ).toLocaleDateString()}
-                    </p>
-                  </div>
-                </Link>
-              ))
+      <div className="shrink-0 text-right">
+        <p className="text-sm font-semibold text-gold-700 dark:text-gold-200">
+          {session.score_percent === null ||
+          session.score_percent === undefined
+            ? "—"
+            : `${session.score_percent}%`}
+        </p>
+
+        <p className="mt-1 text-xs text-ink/45 dark:text-paper/45">
+          {sessionDate
+            ? new Date(sessionDate).toLocaleDateString()
+            : "—"}
+        </p>
+      </div>
+    </Link>
+  );
+})
             )}
           </div>
         </section>

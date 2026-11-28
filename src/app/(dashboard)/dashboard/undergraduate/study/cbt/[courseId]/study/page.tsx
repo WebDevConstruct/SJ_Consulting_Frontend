@@ -16,9 +16,8 @@ import {  StartedSession, SubmitCbtSessionResult} from "@/lib/study/cbt-api";
 import { CbtMode, CbtTrack,  } from "@/lib/study/types";
 import {type SessionNotification} from "@components/SessionResultPopUp";
 import { createClient} from "@lib/supabase/client";
-import {getPeerSession,  startPeerSession, startCbtSession} from "@lib/study/cbt-api";
-import CBTPage from "@components/CBT/CBTPage";
-import type { StudentCourse } from "@components/CBT/cbt-types";
+import {getPeerSession,  startPeerSession, startCbtSession, } from "@lib/study/cbt-api";
+
 
 
 
@@ -37,7 +36,7 @@ const StudyCoursePage = () => {
     const [runnerOpen, setRunnerOpen] = useState(false);
     const [modal, setModal] = useState("none");
     const [inviteOpen, setInviteOpen] = useState<boolean>(false)
-  
+
   const [multiplayerAvailable, setMultiplayerAvailable] = useState(false);
   const [loading, setLoading] = useState(true);
      const [runnerMode, setRunnerMode] = useState<CbtMode>("practice");
@@ -80,7 +79,7 @@ const StudyCoursePage = () => {
       setRunnerOpen(true);
       setRecipientSession(response)
     }
-    console.log(response)
+   
     
       }
     }
@@ -166,6 +165,7 @@ const StudyCoursePage = () => {
   
     const channel = supabase
       .channel(`session-results:${userIdTransfer}`)
+      
       .on(
         "postgres_changes",
         {
@@ -174,8 +174,9 @@ const StudyCoursePage = () => {
           table: "session_notifications",
           filter: `user_id=eq.${userIdTransfer}`,
         },
-        (payload: { new: SessionNotification }) => {
+        async(payload: { new: SessionNotification }) => {
           setNotification(payload.new as SessionNotification);
+          
         }
       )
       .subscribe();
@@ -335,7 +336,7 @@ const StudyCoursePage = () => {
        // started_at : started?.started_at,
           submit_deadline: started?.submit_deadline,
         } );
-        console.log("Peer session started:", started);
+     
        if(!started?.status){
         showToast({
           kind : "error",
@@ -357,12 +358,12 @@ const StudyCoursePage = () => {
           supabase,
           recipientSession?.session_id
         )
-        console.log(getSession?.status)
+      
      setRecipientSession(getSession);
         if(getSession?.status === "running"){
             setRunnerOpen(true);
               closeAll()
-            console.log(runnerOpen);
+        
             
         }else{
           showToast({
@@ -416,6 +417,7 @@ const StudyCoursePage = () => {
   
 
 //console.log(userIdTransfer);
+
 
 
 

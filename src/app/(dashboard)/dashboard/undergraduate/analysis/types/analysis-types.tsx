@@ -7,7 +7,10 @@ export type UndergraduateSessionSummary = {
   kind: SessionKind;
   mode: string;
   status: string;
+  outcome ?: string;
+  result ?: "win" | "loss" | "pending";
   question_count: number;
+  points_earned ?: number;
   score_percent: number | null;
   correct_count: number | null;
   attempted_at: string;
@@ -21,6 +24,7 @@ export type UndergraduateAnalysisResponse = {
     wins: number;
     losses: number;
     average_score: number;
+    total_points ?: number;
     best_score: number;
   };
   chart: {

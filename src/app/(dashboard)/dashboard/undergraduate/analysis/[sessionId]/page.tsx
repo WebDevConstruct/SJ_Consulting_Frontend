@@ -36,14 +36,14 @@ export default function UndergraduateSessionDetailPage() {
           {
             cache: "no-store",
             credentials: "same-origin",
-          },
+          }
         );
 
         const payload = await response.json();
 
         if (!response.ok) {
           throw new Error(
-            payload.error || "Unable to load session details.",
+            payload.error || "Unable to load session details."
           );
         }
 
@@ -53,7 +53,7 @@ export default function UndergraduateSessionDetailPage() {
           setError(
             requestError instanceof Error
               ? requestError.message
-              : "Unable to load session details.",
+              : "Unable to load session details."
           );
         }
       } finally {
@@ -70,6 +70,22 @@ export default function UndergraduateSessionDetailPage() {
 
   const session = detail?.session;
   const review = detail?.review ?? [];
+
+  const isPeerSession = session?.kind === "peer";
+  const isSessionCompleted = session?.status === "completed";
+  const isAwaitingOpponent =
+    isPeerSession && !isSessionCompleted;
+
+  const hasPersonalScore =
+    typeof session?.score_percent === "number";
+
+  const resultLabel = isAwaitingOpponent
+    ? "Awaiting opponent"
+    : hasPersonalScore && (session?.score_percent && session?.score_percent >= 50 || false)
+      ? "Win"
+      : hasPersonalScore
+        ? "Loss"
+        : "Pending";
 
   return (
     <>
@@ -90,13 +106,12 @@ export default function UndergraduateSessionDetailPage() {
         ]}
       />
 
-      <div className="mx-auto max-w-content px-4 py-10  sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-content px-4 py-10 sm:px-6 lg:px-8">
         <Link
           href="/dashboard/undergraduate/analysis"
-          className="text-sm bg-gold-metal-soft rounded-lg py-5 px-3 font-medium
-     hover:underline dark:text-gold-200 mb-[20px]"
+          className="text-sm bg-gold-metal-soft rounded-lg py-5 px-3 font-medium hover:underline dark:text-gold-200 mb-[20px]"
         >
-         Back to analysis
+          Back to analysis
         </Link>
 
         {loading ? (
@@ -127,7 +142,7 @@ export default function UndergraduateSessionDetailPage() {
                     Score
                   </p>
                   <p className="mt-2 text-3xl">
-                    {session.score_percent === null
+                    {isAwaitingOpponent || session.score_percent === null
                       ? "Pending"
                       : `${session.score_percent}%`}
                   </p>
@@ -150,12 +165,18 @@ export default function UndergraduateSessionDetailPage() {
                     Result
                   </p>
                   <p className="mt-2 font-display text-3xl">
-                    {(session.score_percent ?? 0) >= 50
-                      ? "Win"
-                      : "Loss"}
+                    {resultLabel}
                   </p>
                 </div>
               </div>
+
+              {isAwaitingOpponent && (
+                <p className="mt-4 rounded-xl border border-gold-300 bg-gold-50 p-4 text-sm text-gold-800 dark:border-gold-700 dark:bg-gold-900/30 dark:text-gold-200">
+                  Your answers have been recorded. The final peer result,
+                  ranking, and points will be available after your opponent
+                  submits.
+                </p>
+              )}
             </header>
 
             <section className="mt-8 space-y-5">

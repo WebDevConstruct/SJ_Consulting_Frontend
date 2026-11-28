@@ -120,7 +120,7 @@ useEffect(() => {
       showToast({
         kind : "error",
         title : "Peer Session Error",
-        message : "The System Failed to Accept the Peer Session Invitation"
+        message : "Acceptance Failed: Confirm if the invite is still pending"
       })
     }
    setRecipientSession(session)
@@ -131,11 +131,12 @@ useEffect(() => {
       message : "You have successfully accepted the Peer Session Invitation"
     })
   } catch (error) {
-    console.error(error);
+    //console.error(error);
+
     showToast({
       kind : "error",
       title : "Peer Session Error",
-      message : "The System Failed to Accept the Peer Session Invitation"
+      message :  error instanceof Error ? error?.message :  "The System Failed to Accept the Peer Session Invitation"
     })
   } finally {
     setAcceptingId(null);

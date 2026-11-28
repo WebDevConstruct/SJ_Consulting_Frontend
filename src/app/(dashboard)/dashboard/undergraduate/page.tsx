@@ -21,13 +21,13 @@ export default function UndergraduateDashboardPage() {
   //const year = user?.undergraduate?.year ?? 1;
   const {preview, loading, error} = useDashboardPreview();
 
-
    const route = useRouter();
     const supabase= createClient();
     const [avatarurl, setAvatarurl] = useState("")
     const [ userId, setUserId] = useState<string>("");
       const {accountCompletionState,  setAccountCompletionState,
-        accountCompleteSuccess, collegeValue, departmentValue, facultyValue, setAccountCompleteSuccess, setDepartmentValue, setCollegeValue, setFacultyValue} = useGlobalContext()
+        accountCompleteSuccess, collegeValue, departmentValue, facultyValue, 
+        setAccountCompleteSuccess, setDepartmentValue, setCollegeValue, setFacultyValue} = useGlobalContext()
   //  const accountVerification_needed = mockApi?.getCurrentUser()?.accountVerification === null ? true : false;
   const [userAuthInfo, setUserAuthInfo] = useState<usermetadata>({} as usermetadata)
     
@@ -76,6 +76,9 @@ export default function UndergraduateDashboardPage() {
       await supabase?.auth?.getUser()
       .then((response)=> {
         if(response?.data?.user){
+          if(response?.data?.user?.user_metadata){
+
+          }
           setUserAuthInfo(response?.data?.user?.user_metadata as unknown as usermetadata)
           setUserId(response?.data?.user?.id || "");
         }
@@ -114,23 +117,23 @@ export default function UndergraduateDashboardPage() {
   }
   
   
-  const checkAspirantMetaData : boolean 
+  const checkUndergraduateMetaData : boolean 
   = userAuthInfo?.account_verification
    && Object.keys(userAuthInfo?.account_verification).length === 0 ? true : false;
-  
-  //console.log("checkAspirantMetaData", checkAspirantMetaData)
+ 
+ 
 
   
   return (
     <div className={`relative
-          ${ checkAspirantMetaData === true &&
+          ${ checkUndergraduateMetaData === true &&
            accountCompletionState === false
             && accountCompleteSuccess === false ? "w-full px-5 py-10 md:w-full " : 
-            checkAspirantMetaData === false && accountCompletionState === false ? "w-full px-5 py-10 md:w-full " : ""} `}>
+            checkUndergraduateMetaData === false && accountCompletionState === false ? "w-full px-5 py-10 md:w-full " : ""} `}>
          
         
       {/* ADDING OF COMPONENTS THAT ARE IN  ABSOLUTE STATE */}
-      {checkAspirantMetaData &&  accountCompletionState === true  && 
+      {checkUndergraduateMetaData &&  accountCompletionState === true  && 
        <InitialSetUp header={"Account Completion Required"} 
       text={`Your data is collected to personalize and customize the feature experience for you.`} 
       buttonText="Submit"
@@ -150,7 +153,10 @@ export default function UndergraduateDashboardPage() {
           setAccountCompleteSuccess(false)
           route?.replace("/dashboard/undergraduate/study")
           }}
-         onClickTwo={()=> setAccountCompleteSuccess(false)}
+         onClickTwo={()=> {
+        window.location.reload()
+          setAccountCompleteSuccess(false)
+         }}
 
         />
          }
@@ -208,7 +214,7 @@ export default function UndergraduateDashboardPage() {
         className="border-b border-paper-line pb-8 dark:border-ink-line"
       >
     
-{  checkAspirantMetaData && (
+{  checkUndergraduateMetaData && (
    <SettingUpAccount affirm_account_verification={true}/>
    )   }
    </motion.div>

@@ -88,6 +88,7 @@ export async function GET() {
   const verification = (user.user_metadata?.account_verification ??
     {}) as AccountVerification;
 
+
   const college = verification.current_college?.trim().toLowerCase();
   const faculty = verification.current_faculty?.trim().toLowerCase();
   const department = verification.current_department?.trim().toLowerCase();

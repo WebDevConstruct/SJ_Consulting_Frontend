@@ -112,7 +112,7 @@ const subjectsResultsFormat : SubjectOption[]
     setRunnerOpen(true);
     setRecipientSession(response)
   }
-  console.log(response)
+
   
     }
   }
@@ -325,7 +325,7 @@ alert("RUNNING");
      // started_at : started?.started_at,
         submit_deadline: started.submit_deadline,
       } );
-      console.log("Peer session started:", started);
+    
      if(!started?.status){
       showToast({
         kind : "error",
@@ -347,11 +347,11 @@ alert("RUNNING");
         supabase,
         recipientSession?.session_id
       )
-      console.log(getSession?.status)
+    
    setRecipientSession(getSession);
       if(getSession?.status === "running"){
           setRunnerOpen(true);
-          console.log(runnerOpen);
+
           
       }else{
         showToast({

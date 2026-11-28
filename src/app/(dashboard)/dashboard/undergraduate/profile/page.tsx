@@ -14,7 +14,8 @@ import {
   Trophy,
   User,
 } from "lucide-react";
-import { useStatusToast} from "@components/ui/status-toast"
+import { useStatusToast} from "@components/ui/status-toast";
+import {GuardianConsentNotice}  from "@components/GuardianConsentLink";
 import { createClient } from "@/lib/supabase/client";
 
 type Profile = {
@@ -475,8 +476,8 @@ const { showToast } = useStatusToast()
     <div className="min-h-screen bg-paper px-5 py-10 dark:bg-ink md:px-10 md:py-14">
       <div className="mx-auto w-full max-w-4xl">
         <div className="h-2px w-12 bg-gold-metal" />
-
-        <h1 className="mt-6 font-display text-28px leading-tight sm:text-32px">
+      
+        <h1 className="mt-6 font-display text-[28px] font-bold leading-tight sm:text-32px">
           Profile
         </h1>
 
@@ -484,7 +485,7 @@ const { showToast } = useStatusToast()
           Manage your account details, profile photo, password, appearance and
           leaderboard performance.
         </p>
-
+ <GuardianConsentNotice/>
         <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-3">
           <section className="rounded-sm border border-paper-line bg-paper-soft p-6 dark:border-ink-line dark:bg-ink-surface lg:col-span-1">
             <div className="flex flex-col items-center text-center">

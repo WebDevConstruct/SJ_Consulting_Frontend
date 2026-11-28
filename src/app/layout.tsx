@@ -31,6 +31,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
+      
+
+
+
+      
       <head>
    
       </head>
@@ -49,8 +54,8 @@ export default function RootLayout({
          
       </body>
      
-          <script  dangerouslySetInnerHTML={{ __html: NO_FLASH_SCRIPT }} async>
-          </script>  
+          {/* <script  dangerouslySetInnerHTML={{ __html: NO_FLASH_SCRIPT }} async> */}
+          {/* </script>   */}
 
       
     </html>

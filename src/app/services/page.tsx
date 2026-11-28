@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ServicesGrid } from "@/components/services/services-grid";
 
 export const metadata: Metadata = {
-  title: "Services — SJ Consult",
+  title: "Services — SJ Eduhub",
   description:
     "JAMB question banks, live guidelines, one-on-one guidance and accommodation support for aspirants and UNILAG undergraduates.",
 };

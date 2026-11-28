@@ -27,12 +27,9 @@ export type PerformanceSummary = {
 };
 
 export type LeaderboardEntry = {
-  user_id: string;
-  display_name: string;
+  username: string;
   total_points: number;
-  sessions_completed: number;
-  wins: number;
-  rank: number;
+  rank : number;
   is_current_user: boolean;
 };
 

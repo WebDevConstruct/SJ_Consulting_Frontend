@@ -5,6 +5,7 @@ import {XCircle} from "lucide-react";
 import Image from "next/image";
 import {useGlobalContext} from "../../../Context";
 import {Modal} from "@components/Modal";
+import Link from "next/link"
 export const CookiesDisplay = ({cookieSet}: {cookieSet: ()=> void}) => {
  const {setShowCookie} = useGlobalContext();
 //cookieStore()
@@ -44,8 +45,9 @@ return (
         
           </p>
 {/* ACCEPT ALL COOKIES */}
-   <div className="md:w-3/4 w-full md:py-4 py-3 my-3 dark:bg-ink-soft gap-5 
-    bg-paper-soft rounded-md flex justify-center items-center">
+<div className="flex flex-col md:w-3/4 w-full md:py-4 py-3 my-3 dark:bg-ink-soft gap-5 
+    bg-paper-soft rounded-md items-center justify-center">
+   <div className=" flex justify-center items-center">
 
 
     <Button text="Accept All Cookies" 
@@ -56,6 +58,13 @@ return (
 
  <Button text="decline non-essential cookies" className={"w-1/2 lg:w-[300px] "}
       type="button" onClick={()=> cookieSet()}/>
+</div>
+      <Link
+  href="/cookie-policy"
+  className="text-sm text-current/60 transition hover:text-gold-700 dark:hover:text-gold-300"
+>
+  Cookie Policy
+</Link>
      
 
    {/* REJECT ALL*/}

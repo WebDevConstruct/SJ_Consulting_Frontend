@@ -22,7 +22,7 @@ const supabase = createClient()
       return;
     }
     if (data) {
-      console.log("Current user:", data);
+     
       
     }
   };

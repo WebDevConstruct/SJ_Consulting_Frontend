@@ -79,7 +79,6 @@ export async function getPublishedBlogBySlug(
     console.error("Error fetching blog:", error );
     return null;
   }
-  console.log(data);
    return (data as BlogPost) ?? null;
 }catch(error){
     console.error("Error fetching blog:", error);

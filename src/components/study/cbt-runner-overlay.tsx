@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import { Check, Clock, Grid3x3, X } from "lucide-react";
 import {
   submitCbtSession,
-  type StartedSession, type SubmitSessionOpponent,
+  type StartedSession, cancelCbtSession, type SubmitSessionOpponent,
   type SubmitCbtSessionResult, type SubmitSessionAnswer
 } from "@/lib/study/cbt-api";
 import { createClient } from "@/lib/supabase/client";
@@ -13,8 +13,10 @@ import {useSessionResultPopUp} from "@components/useSessionResultPopUp";
 import {useStatusToast} from "@/components/ui/status-toast";
 import SessionWaitingRoom from "../SessionWaitingRoom";
 import  SessionResultPopUp  from "../SessionResultPopUp";
-import {useGlobalContext} from "../../../Context"
-
+import {useGlobalContext} from "../../../Context";
+import { useRouter } from "next/navigation";
+import { CancelSessionModal } from "./cancel-session-modal";
+import { SubjectSelectModal } from "./subject-select-modal";
 interface CbtRunnerOverlayProps {
   profile  : "aspirant" | "undergraduate";
   open: boolean;
@@ -34,8 +36,10 @@ type OpponentStatus =
   | "invited"
   | "accepted"
   | "active"
+  | "canceled"
   | "running"
   | "disconnected"
+  | "forfeited"
   | "completed";
 
 function normalizeOptions(options: unknown[]): NormalizedOption[] {
@@ -89,12 +93,15 @@ export function CbtRunnerOverlay({
   userId
 }: CbtRunnerOverlayProps) {
   const supabase = createClient();
-const [sessionStatus, setSessionStatus] = useState<"running" | "completed" | "pending">("running");
+const [sessionStatus, setSessionStatus] = useState<"running" | "completed" | "pending"| "canceled" | "forfeited">("running");
   const questions = useMemo(
     () => session?.questions ?? [],
     [session],
   );
-  const { setNotification, setActiveSession} = useGlobalContext()
+  const router = useRouter();
+  const { setNotification, setActiveSession} = useGlobalContext();
+  const [isCanceling, setIsCanceling] = useState(false);
+  const [showCancelConfirm, setShowCancelConfirm] = useState(false)
 const { notification, showResultForSession} = useSessionResultPopUp(supabase, userId)
   const [index, setIndex] = useState(0);
   const {showToast} = useStatusToast()
@@ -126,131 +133,264 @@ const { notification, showResultForSession} = useSessionResultPopUp(supabase, us
     Boolean,
   ).length;
 
-
-//   const participantsInSession = async()=> {
-//      if(!session?.session_id) return;
-//      const {data : participants, error} = 
-//      await supabase.from("cbt_session_participants")
-//      .select("id, status")
-//      .eq("session_id", session?.session_id)
-     
-//    setTotalParticipants(participants?.length || 0)
-//  const participantsCount = participants?.filter((participant)=> (
-//   participant?.status === "completed"
-//  ))
-//  setParticipantsSessionCompleted(participantsCount?.length || 0)
-//   }
-
-
-//   const SessionCheck = async()=> {
-//        const {data  , error} = await supabase.from("cbt_sessions")
-//      .select("status")
-//      .eq("id", session?.session_id)
-//       .maybeSingle();
-//       if(error){
-//         showToast({
-//           kind : "error",
-//           title : "Session Retrieval Error",
-//           message : "The System Failed to Retrieve the Session Status"
-//         })
-//       }
-// if(data?.status === "completed"){
-//   setSessionStatus("completed");
-//   setWaitingRoom(false);
-//    await showResultForSession(session?.session_id || "");
-// }
-
-//   }
-  
-
+  //RESETING THE FIELDS OF THE SOLO AND PEER SESSION PARTCIPANTS TO ENSURE THE\
+//SAME STATES ARE NOT PASSED TO A DIFFERENT SESSION, AND PREVENTS THE CREATION OF 
+// A DIFFERENT SCENARIO
+const resetFields = ()=> {
+//  setStep("pending")
+if(window !== undefined){
+window.location.reload()
+}
+      setAcceptedSession({ 
+        session_id: "",
+      kind: "solo",
+      mode: "exam",
+      track_type:  profile === "aspirant" ?  "subject" : "courses",
+      submit_deadline : "",
+      subjectId : "",
+      question_count: 0,
+      duration_seconds: 0,
+      questions: [],
+      status : "pending"
+    } );
+      setRecipientSession({ 
+        session_id: "",
+      kind: "peer",
+      mode: "exam",
+      track_type:    profile === "aspirant" ?  "subject" : "courses",
+      submit_deadline : "",
+      subjectId : "",
+      question_count: 0,
+      duration_seconds: 0,
+      questions: [],
+      status : "pending"
+    } )
+    setActiveSession({ 
+        session_id: "",
+      kind: "peer",
+      mode: "exam",
+      track_type:  profile === "aspirant" ?  "subject" : "courses",
+      submit_deadline : "",
+      subjectId : "",
+      question_count: 0,
+      duration_seconds: 0,
+      questions: [],
+      status : "pending"
+    })
+    router.replace("/dashboard/undergraduate/study")
+  }
   //let participantInformation : SubmitSessionOpponent | null = null;
+//FETCH PARTICIPANT IN THAT SESSION ON ENTERING THE APPLICATION..
+const viewTheParticipantInSession = async()=> {
 
+const { data: participants, error } = await supabase
+  .from("cbt_session_participants")
+  .select(
+    `
+      id,
+      session_id,
+      user_id,
+      role,
+      status,
+      joined_at,
+      disconnected_at,
+      completed_at,
+      final_rank,
+      points_awarded,
+      is_winner
+    `,
+  )
+  .eq("session_id", session?.session_id);
+
+if (error) {
+  throw error;
+}
+
+// const currentPlayer = participants?.find(
+//   (participant) => participant.user_id === participantInfo?.user_id,
+// );
+
+const opponent = participants?.find(
+  (participant) => participant.user_id !== participantInfo?.user_id,
+);
+
+setOpponentStatus(opponent?.status ?? null);
+}
 
   const [opponentStatus, setOpponentStatus] =
           useState<OpponentStatus | null>(null);
       
 
-            async function loadOpponentStatus() {
-             // console.log(participantInfo?.user_id, "Opponent User ID")
-            const { data, error } = await supabase
-              .from("cbt_session_participants")
-              .select("status, opponent")
-              .eq("session_id", session?.session_id)
-              .eq("user_id", participantInfo?.user_id)
-              .maybeSingle();
-      
-          //  if (!isMounted) return;
-      
-            if (!error && data?.status && data?.opponent) {
-              setOpponentStatus(data.status as OpponentStatus);
-              setParticipantInfo(data?.opponent as SubmitSessionOpponent)
-              if(data?.status === "completed" && participantInfo?.status !== "completed"){
-                 await showResultForSession(session?.session_id || "")
-       setWaitingRoom(false);
-            }
-          }
-          }
+          const refreshPeerState = async () => {
+  if (!session?.session_id) return;
+let opponentCompleted = false
+if(opponentCompleted){
+  const { data: participants, error } = await supabase
+    .from("cbt_session_participants")
+    .select("user_id, status, completed_at")
+    .eq("session_id", session.session_id);
 
+  if (error) {
+    showToast({
+      kind: "error",
+      title: "Session Retrieval Error",
+      message: "The system failed to retrieve participant status."
+    });
+    return;
+  }
 
-        useEffect(() => {
-          console.log(session?.session_id, participantInfo?.user_id);
-          if (!session?.session_id || !participantInfo?.user_id) return;
-      
-      //     let isMounted = true;
-      
-        
-      // if(!isMounted) return;
-      const runAction = ()=> {
-      //  if(isMounted) return;
-          void loadOpponentStatus();
+  const opponent = participants?.find(
+    (participant) => participant.user_id !== userId
+  );
+
+   opponentCompleted = opponent?.status === "completed";
+
+  setTotalParticipants(participants?.length ?? 0);
+  setParticipantsSessionCompleted(
+    participants?.filter((p) => p.status === "completed").length ?? 0
+  );
+
+  setWaitingRoom(!opponentCompleted);
+  if(opponentCompleted && sessionStatus !== "completed"){
+    await showResultForSession(session.session_id);
+  }
+}
+};
+
+//ENSURES THE SESSION IS COMPLETED, WHEN THE SESSION IS COMPLETED THE WAITING ROOM CHANGES TO FALSE AND THE SESSION
+//RESULT IS SHON OR DISPLAYED TO THE USER SCREEN
+useEffect(() => {
+  if (!session?.session_id) return;
+    const trigger = async()=> {
+
+await refreshPeerState()
+  }
+   trigger();
+  const channel = supabase
+    .channel(`peer-session-${session.session_id}`)
+    .on(
+      "postgres_changes",
+      {
+        event: "UPDATE",
+        schema: "public",
+        table: "cbt_sessions",
+        filter: `id=eq.${session.session_id}`
+      },
+      async (payload) => {
+        const updated = payload.new as { status?: string };
+
+        if (updated.status === "completed") {
+          setSessionStatus("completed");
+          setWaitingRoom(false);
+          await showResultForSession(session.session_id);
+        }
       }
-      runAction()
-        // if(!session?.session_id || !participantInfo?.user_id) return;
-          const channel = supabase
-            .channel(`opponent-submission:${session?.session_id}:${participantInfo?.user_id}`)
-            .on(
-              "postgres_changes",
-              {
-                event: "UPDATE",
-                schema: "public",
-                table: "cbt_session_participants",
-                filter: `user_id=eq.${participantInfo?.user_id}`,
-              },
-              (payload) => {
-                const updated = payload.new as { status?: OpponentStatus };
+    )
+    .subscribe();
+
+  return () => {
+    void supabase.removeChannel(channel);
+  };
+}, [session?.session_id, showResultForSession]);
+           
+          
+
+
+//         useEffect(() => {
+//           console.log(session?.session_id, participantInfo?.user_id);
+     
+//           if (!session?.session_id || !participantInfo?.user_id) return;
+//          //  viewTheParticipantInSession()
+//       //     let isMounted = true;
+    
+//         // if(!session?.session_id || !participantInfo?.user_id) return;
+//            const channel = supabase
+//     .channel(
+//       `opponent-submission:${session.session_id}:${participantInfo.user_id}`,
+//     )
+//     .on(
+//       "postgres_changes",
+//       {
+//         event: "UPDATE",
+//         schema: "public",
+//         table: "cbt_session_participants",
+//         filter: `session_id=eq.${session.session_id}`,
+//       },
+//       (payload) => {
+//         const updated = payload.new as {
+//           user_id?: string;
+//           status?: OpponentStatus;
+//         };
+
+//         if (!updated.user_id) return;
+
+//         // Ignore updates to the current user's own participant row.
+//         if (updated.user_id === participantInfo.user_id) return;
+
+//         if (updated.status) {
+//           setOpponentStatus(updated.status);
+//         }
+
+//         if (updated.status === "forfeited") {
+//           setSessionStatus("canceled");
+//           setWaitingRoom(false);
+//           setShowCancelConfirm(false);
+
+//           showToast({
+//             kind: "info",
+//             title: "Session canceled",
+//             message: "Your opponent canceled the Peer session.",
+//           });
+
+//           resetFields();
+//           return;
+//         }
+
+//         if (updated.status === "completed") {
+//           showToast({
+//             kind: "info",
+//             title: "Opponent finished",
+//             message:
+//               "Your opponent has completed the session. Finish your session to see the result.",
+//           });
+
+//           return;
+//         }
+
+//         if (updated.status === "disconnected") {
+//           showToast({
+//             kind: "warning",
+//             title: "Opponent disconnected",
+//             message:
+//               "Your opponent lost connection. The session may end if they do not reconnect.",
+//           });
+
+//           return;
+//         }
+//       },
+//     )
+//     .subscribe();
+
+//   return () => {
+//     void supabase.removeChannel(channel);
+//   };
+// }, [
+//   session?.session_id,
+//   participantInfo?.user_id,
+//   supabase,
+//   resetFields,
+//   showToast,
+// ]);
       
-                if (updated.status) {
-                  setOpponentStatus(updated.status);
-                }
-              },
-            )
-            .subscribe();
-      
-          return () => {
-            //     let isMounted = false;
-            supabase.removeChannel(channel);
-          };
-        }, [session?.session_id, participantInfo, supabase, submitting]);
-      
-        const opponentSubmitted = opponentStatus === "completed";
+     
       
   const handleSubmit = async () => {
-    console.log(session);
+ 
     if (!session || submitting) return;
 
     setSubmitting(true);
 
     try {
-      // const payload = {
-      //   answers: Object.entries(answers)
-      //     .filter(([, selected]) => Boolean(selected))
-      //     .map(([questionId, selected]) => ({
-      //       question_id: questionId,
-      //       selected,
-      //     })),
-      // };
-
-
       ///////////============= THE OPPONENT STATUS CHECK=============\\\\\\\
        
       const submitted = await submitCbtSession(
@@ -311,7 +451,6 @@ const { notification, showResultForSession} = useSessionResultPopUp(supabase, us
   };
 
 
-
   //console.log(participantInfo?.user_id)
   useEffect(() => {
    // console.log("Running effect")
@@ -345,9 +484,9 @@ const { notification, showResultForSession} = useSessionResultPopUp(supabase, us
     const MidInterval = window.setInterval(()=> {
      // SessionCheck();
       /////console.log(participantInfo?.user_id)
-       if(participantInfo?.user_id ){
-      loadOpponentStatus()
-       }
+      //  if(participantInfo?.user_id ){
+      // loadOpponentStatus()
+      //  }
      
       
     }, 20000)//Every 20 seconda
@@ -409,48 +548,58 @@ const { notification, showResultForSession} = useSessionResultPopUp(supabase, us
 
 
   
-const resetFields = ()=> {
-//  setStep("pending")
-if(window !== undefined){
-window.location.reload()
-}
-      setAcceptedSession({ 
-        session_id: "",
-      kind: "solo",
-      mode: "exam",
-      track_type:  profile === "aspirant" ?  "subject" : "courses",
-      submit_deadline : "",
-      subjectId : "",
-      question_count: 0,
-      duration_seconds: 0,
-      questions: [],
-      status : "pending"
-    } );
-      setRecipientSession({ 
-        session_id: "",
-      kind: "peer",
-      mode: "exam",
-      track_type:    profile === "aspirant" ?  "subject" : "courses",
-      submit_deadline : "",
-      subjectId : "",
-      question_count: 0,
-      duration_seconds: 0,
-      questions: [],
-      status : "pending"
-    } )
-    setActiveSession({ 
-        session_id: "",
-      kind: "peer",
-      mode: "exam",
-      track_type:  profile === "aspirant" ?  "subject" : "courses",
-      submit_deadline : "",
-      subjectId : "",
-      question_count: 0,
-      duration_seconds: 0,
-      questions: [],
-      status : "pending"
-    })
+
+
+  const handleCancelSession = async () => {
+  if (!session?.session_id || isCanceling) return;
+
+  setIsCanceling(true);
+
+  try {
+    const { data, error } = await supabase.rpc("cancel_cbt_session", {
+      p_session_id: session.session_id,
+    });
+
+    if (error) {
+      console.error("SESSION_CANCEL_FAILED", {
+        code: error.code,
+        message: error.message,
+        details: error.details,
+        hint: error.hint,
+      });
+
+      showToast({
+        kind: "error",
+        title: "Cancellation failed",
+        message: "Session Failed to Cancel",
+      });
+      return;
+    }
+
+      showToast({
+        kind : "success",
+        title : "Session Canceled",
+        message : "You have successfully canceled this session",
+      })
+      resetFields();
+      
+    setShowCancelConfirm(false);
+ 
+    
+
+    //setSessionStatus("canceled");
+
+
+  } finally {
+    setIsCanceling(false);
   }
+};
+
+
+
+
+
+
  if (result) {
   const reviewAnswers : SubmitSessionAnswer[] = result.answers ?? [];
 
@@ -458,6 +607,8 @@ window.location.reload()
     value: string | null | undefined,
   ) => value?.trim().toUpperCase() ?? "";
 
+ 
+     const opponentSubmitted = opponentStatus === "completed";
  // console.log(notification)
 
 //console.log(recipientSession);
@@ -717,11 +868,13 @@ window.location.reload()
       <div className="flex items-center justify-between border-b border-paper-line px-5 py-4 dark:border-ink-line">
         <button
           type="button"
-          onClick={onExit}
+     onClick={()=> {
+            setShowCancelConfirm(true)
+          }} 
           aria-label="Exit session"
           className="focus-gold flex h-9 w-9 items-center justify-center rounded-full text-current/50 hover:text-current"
         >
-          <X className="h-5 w-5" onClick={onExit} />
+          <X className="h-5 w-5"/>
         </button>
 
         <div className="text-[13.5px] font-medium text-current/70">
@@ -930,7 +1083,13 @@ window.location.reload()
           </div>
         )}
       </div>
-    
+    <CancelSessionModal
+  open={showCancelConfirm}
+  sessionKind={session?.kind ?? "solo"}
+  isCanceling={isCanceling}
+  onCancel={handleCancelSession}
+  onContinue={() => setShowCancelConfirm(false)}
+/>
     </div>
     
   );

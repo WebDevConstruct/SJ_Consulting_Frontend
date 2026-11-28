@@ -1,7 +1,7 @@
 "use client";
 
 import type { CbtMode, CbtTrack } from "@/lib/study/types";
-
+import { type SupabaseClient } from "@supabase/supabase-js";
 
 
 export type CbtOption =
@@ -26,6 +26,8 @@ export type CbtParticipantStatus =
   | "accepted"
   | "active"
   | "disconnected"
+  | "forfeited"
+  | "canceled"
   | "completed";
 
 export type StartedSession = {
@@ -128,7 +130,7 @@ export async function startCbtSession(
 }
 
 export async function submitCbtSession(
-  supabase: any,
+  supabase: SupabaseClient,
   sessionId: string,
   answers: Record<string, string | null>,
 ): Promise<SubmitCbtSessionResult> {
@@ -150,7 +152,7 @@ export async function submitCbtSession(
 }
 
 export async function revealPracticeAnswer(
-  supabase: any,
+  supabase: SupabaseClient,
   sessionId: string,
   questionId: string,
 ): Promise<{
@@ -168,10 +170,25 @@ export async function revealPracticeAnswer(
   return data;
 }
 
+export async function cancelCbtSession(
+  supabase: SupabaseClient,
+  sessionId: string,
+): Promise<{ status: string; canceled: boolean }> {
+  const { data, error } = await supabase.rpc("cancel_cbt_session", {
+    p_session_id: sessionId,
+  });
+
+  if (error) {
+    throw error;
+  }
+
+  return data as { status: string; canceled: boolean };
+}
+
 
 //RETRIEVING EXISTING USER SESSION USING THE SESSIONiD, ALREADY CONNECTED TO PREVIOSLY BEFORE DISCONNECT
 export async function getPeerSession(
-  supabase: any,
+  supabase: SupabaseClient,
   sessionId: string,
 ): Promise<StartedSession & { status: string }> {
   const { data, error } = await supabase.rpc("get_peer_session", {
@@ -185,7 +202,7 @@ export async function getPeerSession(
 
 //The STARTING AND INITIALISATION OF PEER SESSIONS
 export async function startPeerSession(
-  supabase: any,
+  supabase: SupabaseClient,
   sessionId: string,
 ): Promise<{
   session_id: string;

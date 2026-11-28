@@ -75,7 +75,7 @@ const [questionCount, setQuestionCount] = useState<number>(QUESTION_COUNTS[2]);
 const getUserSubjects = async()=> {
  const {data, error} = await supabase?.auth?.getUser()
      setSubjects(data?.user?.user_metadata?.account_verification?.subject_combination)
-    console.log(data?.user?.user_metadata?.account_verification)
+  
      if(error){
         showToast({
           kind : "error",
@@ -359,7 +359,6 @@ const handleProceed = () => {
 }
 
 };
-console.log(recipientSession)
 
 // setInterval(()=> {
 //   if(acceptedSession?.status === "pending"){

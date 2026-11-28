@@ -1,51 +1,108 @@
 "use client";
 
 import { useEffect, useState } from "react";
-
 import { createClient } from "@/lib/supabase/client";
+import type { DashboardPreview } from "@/lib/dashboard-types";
 
-import type { DashboardPreview } from "@lib/dashboard-types";
+type DashboardPreviewResponse = {
+  summary: DashboardPreview["summary"];
+  recent_sessions: DashboardPreview["recent_sessions"];
+  leaderboard: DashboardPreview["leaderboard"];
+};
 
-export function useDashboardPreview() {
-  const supabase = createClient();
+type UseDashboardPreviewResult = {
+  preview: DashboardPreview | null;
+  loading: boolean;
+  error: string | null;
+  refresh: () => Promise<void>;
+};
+
+function isDashboardPreviewResponse(
+  value: unknown
+): value is DashboardPreviewResponse {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+
+  const response = value as Partial<DashboardPreviewResponse>;
+
+  return (
+    typeof response.summary === "object" &&
+    response.summary !== null &&
+    Array.isArray(response.recent_sessions) &&
+    Array.isArray(response.leaderboard)
+  );
+}
+
+export function useDashboardPreview(): UseDashboardPreviewResult {
+  const [supabase] = useState(() => createClient());
 
   const [preview, setPreview] = useState<DashboardPreview | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
+  async function loadPreview(): Promise<void> {
+    setLoading(true);
+    setError(null);
 
-    const loadPreview = async () => {
-      setLoading(true);
-      setError(null);
-
-      const { data, error: rpcError } = await supabase.rpc(
-        "get_dashboard_preview",
-        {
+    try {
+      const { data, error: rpcError } = await supabase
+        .rpc("get_dashboard_preview", {
           p_session_limit: 3,
           p_leaderboard_limit: 5,
-        },
-      );
+        })
+        .overrideTypes<DashboardPreviewResponse>();
 
-      if (cancelled) return;
 
       if (rpcError) {
         setError(rpcError.message);
         setPreview(null);
-      } else {
-        setPreview(data as DashboardPreview);
+        return;
       }
 
-      setLoading(false);
-    };
+      if (!isDashboardPreviewResponse(data)) {
+        setError("Unable to load your dashboard preview.");
+        setPreview(null);
+        return;
+      }
 
-    void loadPreview();
+      setPreview({
+        summary: data.summary,
+        recent_sessions: data.recent_sessions,
+        leaderboard: data.leaderboard,
+      });
+    } catch {
+      setError("Unable to load your dashboard preview.");
+      setPreview(null);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function run() {
+      
+      await loadPreview();
+    }
+if(cancelled) return;
+    void run();
 
     return () => {
       cancelled = true;
     };
   }, [supabase]);
 
-  return { preview, loading, error };
+  async function refresh(): Promise<void> {
+    
+    await loadPreview();
+  }
+
+  return {
+    preview,
+    loading,
+    error,
+    refresh,
+  };
 }

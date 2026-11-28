@@ -141,7 +141,7 @@ const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     >
      
       <form 
-     // onSubmit={handleSubmit} 
+      onSubmit={handleSubmit} 
       className="flex flex-col gap-5">
         {/* {error ? (
           <InlineAlert tone="error">
@@ -180,7 +180,7 @@ const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
           />
           <div className="mt-2 text-right">
             <Link
-              href="#"
+              href="/forgot-password"
               className="focus-gold text-[13px] text-current/55 hover:text-gold-500"
             >
               Forgot password?
@@ -190,8 +190,8 @@ const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
 
         <button
           type="submit"
-          disabled
-         // disabled={submitting}
+        //  disabled
+         disabled={submitting}
           className="focus-gold mt-1 rounded-sm border border-gold-400 bg-gold-metal-soft px-6 py-3.5 text-[14.5px] font-semibold text-ink shadow-gold transition-transform hover:scale-[1.01] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:scale-100"
         >
           {submitting ? "Signing in…" : "Sign in"}
