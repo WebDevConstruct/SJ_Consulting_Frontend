@@ -172,7 +172,7 @@ export default function UndergraduateDashboardPage() {
         <div className="flex w-full justify-between gap-5 items-center">
       
           <h1 className="font-display text-[26px] text-start uppercase leading-tight sm:text-[30px]">
-            Welcome back, {userAuthInfo?.username  ?  userAuthInfo?.username :  "Hi there"} 👋.
+            Welcome back, {userAuthInfo?.username  ?  userAuthInfo?.username :  "Hi there"} 👋,
           </h1>
           
   

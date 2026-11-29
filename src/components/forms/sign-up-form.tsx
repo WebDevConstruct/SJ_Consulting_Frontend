@@ -513,9 +513,9 @@ router.push("/signin");
    </p>
    </div>
           <button
-           disabled
+          // disabled
             type="submit"
-           // disabled={submitting || isUnder13 || checkBoxTicked === false}
+           disabled={submitting || isUnder13 || checkBoxTicked === false}
             className="focus-gold mt-2 rounded-sm border border-gold-400 bg-gold-metal-soft px-6 py-3.5 text-[14.5px] font-semibold text-ink shadow-gold transition-transform hover:scale-[1.01] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:scale-100"
           >
             {submitting ? "Creating account…" : "Create account"}

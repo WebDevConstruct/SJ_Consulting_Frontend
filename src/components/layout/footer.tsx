@@ -105,8 +105,10 @@ export function Footer() {
           <p>&copy; {new Date().getFullYear()} SJ Consults. All rights reserved.</p>
           <a href ="https://webdevconstruct.tech" className="w-[120px] h-[70px]">
           <Image src="/images/WDCTrademark.png"  className="w-full h-full"
-          alt="The Tech consultant whom guided the creation of the website trademark" 
+          alt="WebDevConstruct - The Tech Consultant" 
           width={100} height={60} />
+          <p className="text-[14px] font-medium leading-[18px]">
+            Created by WebDevConstruct</p>
           </a>
           <p>Lagos, Nigeria &middot; Built for JAMB candidates</p>
         </div>
