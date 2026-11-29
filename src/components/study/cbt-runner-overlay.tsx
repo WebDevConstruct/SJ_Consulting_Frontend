@@ -290,6 +290,7 @@ await refreshPeerState()
 
   return () => {
     void supabase.removeChannel(channel);
+    opponentCompleted = false
   };
 }, [session?.session_id, showResultForSession]);
            
