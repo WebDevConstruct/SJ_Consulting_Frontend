@@ -81,9 +81,9 @@ export default function UndergraduateSessionDetailPage() {
 
   const resultLabel = isAwaitingOpponent
     ? "Awaiting opponent"
-    : hasPersonalScore && (session?.score_percent && session?.score_percent >= 50 || false)
+    : hasPersonalScore && session?.result === "win"
       ? "Win"
-      : hasPersonalScore
+      : hasPersonalScore && session?.result === "loss"
         ? "Loss"
         : "Pending";
 

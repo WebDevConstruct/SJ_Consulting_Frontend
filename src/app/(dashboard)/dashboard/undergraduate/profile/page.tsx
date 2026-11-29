@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useStatusToast} from "@components/ui/status-toast";
 import {GuardianConsentNotice}  from "@components/GuardianConsentLink";
+import { DeleteAccountSection } from "@/components/DeleteAccountSection";
 import { createClient } from "@/lib/supabase/client";
 
 type Profile = {
@@ -439,6 +440,26 @@ const { showToast } = useStatusToast()
     }
   };
 
+
+  //DELETIN OFTHE USER ACCOUNT
+  async function deleteAccount() {
+  const response = await fetch("/api/account/delete", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    }
+  });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.error ?? "Unable to delete your account.");
+  }
+
+  await supabase.auth.signOut();
+  router.replace("/account-deleted");
+}
+
   if (isLoadingProfile) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-paper px-6 dark:bg-ink">
@@ -820,6 +841,9 @@ const { showToast } = useStatusToast()
                 </>
               )}
             </button>
+            <div className="mt-10">
+        <DeleteAccountSection />
+      </div>
           </section>
         </div>
       </div>

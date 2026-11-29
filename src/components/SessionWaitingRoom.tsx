@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { createClient} from "@lib/supabase/client";
+import { RefreshCcw } from "lucide-react"
 type Props = {
+  refresh : ()=> void;
   sessionId: string;
    opponentUserId: string;
   submitDeadline: string | null;
@@ -13,7 +15,10 @@ type Props = {
   
 };
 
-
+  interface RefreshButtonProps {
+  
+  className?: string;
+}
 
 
  
@@ -37,6 +42,7 @@ function formatRemaining(ms: number) {
 }
 
 export default function SessionWaitingRoom({
+  refresh,
   sessionId,
   opponentUserId,
   submitDeadline,
@@ -77,9 +83,59 @@ export default function SessionWaitingRoom({
 
   const isMultiplayer = sessionKind === "multiplayer";
 
+
+//THIS IS THE REFRESH BUTTON COMPONENT
+
+  function RefreshButton({
+  className = ""
+}: RefreshButtonProps) {
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  async function handleClick() {
+    if (isRefreshing) return;
+
+    setIsRefreshing(true);
+
+    try {
+   refresh();
+    } finally {
+      setIsRefreshing(false);
+    }
+  }
+
+  return (
+    <div className={`flex w-full items-center justify-end ${className}`}>
+      <button
+        type="button"
+        onClick={handleClick}
+        disabled={isRefreshing}
+        aria-label={
+          isRefreshing ? "Checking session status" : "Refresh session status"
+        }
+        title={
+          isRefreshing ? "Checking session status" : "Refresh session status"
+        }
+        className="group flex items-center gap-2 rounded-full border border-paper-line bg-paper-soft px-3 py-2 text-current-60 transition-colors hover:border-gold-400/50 hover:text-gold-600 disabled:cursor-not-allowed disabled:opacity-60 dark:border-ink-line dark:bg-ink-surface dark:hover:text-gold-300"
+      >
+        <RefreshCcw
+          className={`h-5 w-5 transition-transform duration-300 ${
+            isRefreshing ? "animate-spin" : "group-hover:rotate-90"
+          }`}
+          strokeWidth={1.8}
+        />
+
+        <span className="text-12.5px font-medium">
+          {isRefreshing ? "Checking..." : "Refresh"}
+        </span>
+      </button>
+    </div>
+  );
+}
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4">
       <div className="w-full max-w-md rounded-2xl bg-white p-8 text-center shadow-2xl">
+        <RefreshButton/>
         <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100">
           <span className="text-2xl">⏳</span>
         </div>

@@ -290,7 +290,7 @@ await refreshPeerState()
 
   return () => {
     void supabase.removeChannel(channel);
-    opponentCompleted = false
+ //   opponentCompleted = false
   };
 }, [session?.session_id, showResultForSession]);
            
@@ -836,6 +836,7 @@ await refreshPeerState()
      // sessionStatus === "running"
       opponentSubmitted === false && session?.kind !== "solo" ?  (
   <SessionWaitingRoom
+  refresh={refreshPeerState}
     sessionId={acceptedSession?.session_id ?? recipientSession?.session_id ?? ""}
     opponentUserId={participantInfo?.user_id ? participantInfo?.user_id : ""}
     submitDeadline={session?.submit_deadline ?? null}
@@ -855,6 +856,7 @@ await refreshPeerState()
     onClose={() => setNotification(null)}
     onViewAnalysis={() => {
      setNotification(null);
+     router?.replace("/dashboard/undergraduate/analysis")
       // Handle view analysis logic here
     }}
 
