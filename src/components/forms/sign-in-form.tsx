@@ -134,7 +134,7 @@ const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
   return (
     <AuthLayout
       title="Sign in"
-      subtitle="New account registration is currently unavailable."
+      subtitle="Login into your account."
       footerText="New to SJ Consult?"
       footerLinkHref="/signup"
       footerLinkLabel="Create an account"
