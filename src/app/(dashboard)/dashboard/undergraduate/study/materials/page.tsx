@@ -25,6 +25,8 @@ type CourseTopic = {
   summary: string;
   content: string;
   position: number;
+  document_title: string | null;
+  document_url: string | null;
 };
 
 export default function StudyMaterialsPage() {
@@ -77,7 +79,14 @@ export default function StudyMaterialsPage() {
     try {
       const { data, error } = await supabase
         .from("course_topics")
-        .select("id, course_id, title, summary, content, position")
+        .select(  `id,
+     course_id,
+     title,
+     summary,
+     content,
+     position,
+     document_title,
+     document_url`)
         .eq("course_id", course.id)
         .eq("is_published", true)
         .order("position", { ascending: true });
@@ -148,6 +157,17 @@ loadCourses();
               <p className="mt-4 whitespace-pre-wrap text-[14.5px] leading-relaxed text-current/75">
                 {selectedTopic.content}
               </p>
+              {selectedTopic.document_url ? (
+  <a
+    href={selectedTopic.document_url}
+    target="_blank"
+    rel="noopener noreferrer"
+    className="focus-gold mt-8 inline-flex items-center gap-2 rounded-sm border border-gold-400 bg-gold-metal-soft px-5 py-3 text-[14px] font-semibold text-ink shadow-gold"
+  >
+    <BookOpenText className="h-4 w-4" />
+    {selectedTopic.document_title || "Open full document"}
+  </a>
+) : null}
             </article>
           </div>
         </div>
@@ -225,7 +245,8 @@ loadCourses();
                       </p>
                     </div>
 
-                    <ChevronRight className="h-5 w-5 flex-shrink-0 text-current/40 transition-transform group-hover:translate-x-1 group-hover:text-gold-500" />
+                    <ChevronRight className="h-5 w-5 flex-shrink-0
+                     text-current/40 transition-transform group-hover:translate-x-1 group-hover:text-gold-500" />
                   </button>
                 ))}
               </div>
