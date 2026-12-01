@@ -26,7 +26,7 @@ export async function approveConsent(
     !isNonEmptyString(relationship) ||
     consent !== "on"
   ) {
-     redirect(`/guardian-consent?token=${token}?error=invalid`);
+     redirect(`/guardian-consent?token=${token}&error=invalid`);
   }
 
   const supabase = await createClient();
@@ -38,18 +38,19 @@ export async function approveConsent(
   });
 
   if (error || !data) {
-    redirect(`/guardian-consent?token=${token}?error=failed`);
+    redirect(`/guardian-consent?token=${token}&error=failed`);
+   
   }
 
   const result = data as ApproveConsentResponse;
 
   if (result.status === "already_approved") {
-    redirect(`/guardian-consent?token=${token}?status=already-approved`);
+    redirect(`/guardian-consent?token=${token}&status=already-approved`);
   }
 
   if (result.status !== "approved" || result.user_verified !== true) {
-    redirect(`/guardian-consent?token=${token}?error=failed`);
+    redirect(`/guardian-consent?token=${token}&error=failed`);
   }
 
-  redirect(`/guardian-consent?token=${token}?status=approved`);
+  redirect(`/guardian-consent?token=${token}&status=approved`);
 }

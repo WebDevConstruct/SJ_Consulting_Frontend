@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { approveConsent } from "./action";
 
+
 type ConsentStatus = "pending" | "approved" | "rejected";
 
 type ParentConsentPreview = {
@@ -101,12 +102,13 @@ export default async function ParentConsentPage({
 
   const supabase = await createClient();
 
-  if (!isNonEmptyString(token)) {
+  if (isNonEmptyString(token) === false) {
     return <InvalidConsentScreen />;
   }
 
 
   const consent = await getConsentRequest(supabase, token);
+
 
   if (!consent ) {
     return <ExpiredConsentScreen />;
