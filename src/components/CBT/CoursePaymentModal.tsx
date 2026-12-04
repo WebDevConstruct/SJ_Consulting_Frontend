@@ -18,6 +18,7 @@ type CoursePaymentModalProps = {
   course: StudentCourse | null;
   onClose: () => void;
   onAccessGranted: (course: StudentCourse) => void;
+  onStudyNow : (course : StudentCourse) => void;
 };
 
 const WHATSAPP_NUMBER = "2349131675598";
@@ -68,21 +69,22 @@ export function CoursePaymentModal({
   course,
   onClose,
   onAccessGranted,
+  onStudyNow
 }: CoursePaymentModalProps) {
   const { showToast } = useStatusToast();
 const { paymentRequest, setPaymentRequest} = useGlobalContext();
-
   const [checking, setChecking] = useState(false);
+  const [accessStatus, setAccessStatus] = useState("")
   const [submitting, setSubmitting] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  useEffect(() => {
+
+useEffect(() => {
     if (!open || !course) return;
 
-    const checkExistingRequest = async () => {
+   const checkExistingRequest = async () => {
       setChecking(true);
-
-      try {
+try {
         const response = await fetch(
           `/api/student/cbt/payment?course_id=${course.id}`,
           {
@@ -101,6 +103,7 @@ const { paymentRequest, setPaymentRequest} = useGlobalContext();
         }
 
         setPaymentRequest(result.payment_request);
+        setAccessStatus(result?.access_status)
       } catch (error) {
         showToast({
           kind: "error",
@@ -115,7 +118,7 @@ const { paymentRequest, setPaymentRequest} = useGlobalContext();
       }
     };
 
-    void checkExistingRequest();
+  void checkExistingRequest();
   }, [open, course, showToast]);
 
   if (!open || !course) return null;
@@ -163,6 +166,7 @@ const { paymentRequest, setPaymentRequest} = useGlobalContext();
     }
   };
 
+  
   const claimPayment = async () => {
     if (!paymentRequest) return;
 
@@ -375,6 +379,17 @@ const { paymentRequest, setPaymentRequest} = useGlobalContext();
                 </div>
               )}
 
+               {status === "pending_payment" && accessStatus === "access_unlocked" && (
+                <div className="mt-6 flex items-start gap-3 rounded-xl border border-gold-400/40 bg-gold-metal-soft p-4">
+                  <Clock className="mt-0.5 h-5 w-5 shrink-0 text-gold-600 dark:text-gold-300" />
+
+                  <p className="text-sm text-ink/75 dark:text-paper/75">
+                    SJ Consults is reviewing your payment. You can safely
+                    close this page and return later.
+                  </p>
+                </div>
+              )}
+
               <div className="mt-6 flex flex-col gap-3">
                 {status === "pending_payment" && (
                   <Button
@@ -401,6 +416,19 @@ const { paymentRequest, setPaymentRequest} = useGlobalContext();
                     type="button"
                     disabled={submitting}
                     onClick={sendReceipt}
+                  />
+                )}
+                 {status === "pending_payment" && accessStatus === "unlocked" && (
+                  <Button
+                    className="w-full"
+                    text={ "Start Studying"
+                    }
+                    type="button"
+                    disabled={submitting}
+                    onClick={()=> {
+                      onClose()
+                    onStudyNow(course)
+                    }}
                   />
                 )}
 

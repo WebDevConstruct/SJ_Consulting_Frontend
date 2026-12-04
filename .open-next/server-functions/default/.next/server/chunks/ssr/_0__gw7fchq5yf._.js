@@ -1,0 +1,6 @@
+(()=>{"use strict";module.exports=[13412,a=>{var b=a.i(64831);let c={name:"circle-check",size:24,node:[["circle",{cx:"12",cy:"12",r:"10",key:"1mglay"}],["path",{d:"m16 9-5.5 5.5L8 12",key:"xofnsj"}]],aliases:["check-circle-2"]};c.node;let d=(0,b.f)(c);a.s(["f",0,d],13412)},74899,a=>{var b=a.i(87924);let c=(0,a.i(72131).forwardRef)(function({label:a,onClick:c,onChange:d,value:e,isdisabled:f,readOnly:g,hint:h,id:i,className:j="",...k},l){let m=i??k.name;return(0,b.jsxs)("div",{className:"flex flex-col gap-2",children:[(0,b.jsx)("label",{htmlFor:m,className:"text-base font-medium text-current/80",children:a}),(0,b.jsx)("input",{readOnly:g,onClick:c,onChange:d,disabled:f,ref:l,value:e,id:m,className:`focus-gold rounded-sm border
+          border-paper-line bg-paper text-[16px]
+             px-4 py-3 text-current placeholder:text-current/35
+              dark:border-ink-line dark:bg-ink-surface ${j}`,...k}),h?(0,b.jsx)("span",{className:"text-[12.5px] text-current/45",children:h}):null]})});a.s(["f",0,c])}];})()
+
+//# sourceMappingURL=_0__gw7fchq5yf._.js.map

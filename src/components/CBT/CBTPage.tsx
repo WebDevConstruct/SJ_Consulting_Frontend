@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-
+import { useGlobalContext } from "../../../Context";
 import { Book, Lock, Search, Target, BookCopy } from "lucide-react";
 
 import { Button } from "@components/Button";
@@ -12,24 +12,45 @@ import type {
   StudentCBTCoursesResponse,
   StudentCourse,
 } from "./cbt-types";
+import AccessChoiceModal from "@components/CBT/AccessChoiceModal";
+import { CbtRunnerOverlay } from "../study";
+import { StartedSession } from "@/lib/study/cbt-api";
+import { createClient} from "@lib/supabase/client";
 
 type CBTPageProps = {
   onStudyCourse: (course: StudentCourse) => void;
   onBuyCourse: (course: StudentCourse) => void;
+  onTestCourse: (course : StudentCourse)=> void;
 };
-
-const CBTPage = ({ onStudyCourse, onBuyCourse }: CBTPageProps) => {
+const supabase = createClient()
+const CBTPage = ({ onStudyCourse,
+      onBuyCourse,
+    onTestCourse,
+    }: CBTPageProps) => {
+      
   const { showToast } = useStatusToast();
-   const [paymentCourse, setPaymentCourse] = useState<StudentCourse | null>(null);
-   const [paymentOpen, setPaymentOpen] = useState(false);
+
+  const [paymentCourse, setPaymentCourse] = useState<StudentCourse | null>(null);
+  const [paymentOpen, setPaymentOpen] = useState(false);
   const [data, setData] = useState<StudentCBTCoursesResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
+  const [accessChoiceCourse, setAccessChoiceCourse] = useState<StudentCourse | null>({} as StudentCourse | null);
+  const [accessChoiceOpen, setAccessChoiceOpen] = useState<boolean>(false)
 
   const [multiplayerSession, setMultiplayerSession] =
     useState<MultiplayerSessionNotification | null>(null);
+const {previewSessionState,  previewSessionOpen, setPreviewSessionOpen} = useGlobalContext();
+const [userIdTransfer, setUserIdTransfer] = useState<string>("");
 
+
+
+const retrieveUserDetails = async()=> { 
+  const response = await supabase.auth.getUser()
+  const userId = response?.data?.user?.id;
+  setUserIdTransfer(userId || "")
+}
   useEffect(() => {
     const controller = new AbortController();
 
@@ -48,9 +69,7 @@ const CBTPage = ({ onStudyCourse, onBuyCourse }: CBTPageProps) => {
         const result = (await response.json()) as StudentCBTCoursesResponse;
 
         if (!response.ok) {
-          throw new Error(
-            result.error ?? "Unable to load your CBT courses.",
-          );
+          throw new Error(result.error ?? "Unable to load your CBT courses.");
         }
 
         setData(result);
@@ -87,44 +106,51 @@ const CBTPage = ({ onStudyCourse, onBuyCourse }: CBTPageProps) => {
     );
   }, [data?.courses, searchQuery]);
 
- const handlePrimaryAction = (course: StudentCourse) => {
-  if (course.access_status === "unlocked") {
-    onStudyCourse(course);
-    return;
-  }else{
-    onBuyCourse(course);
-  }
+  const handlePrimaryAction = (course: StudentCourse) => {
+    if (course.access_status === "unlocked") {
+      onStudyCourse(course);
+      return;
+    }
 
-  setPaymentCourse(course);
-  setPaymentOpen(true);
-};
+    setAccessChoiceCourse(course);
+    setAccessChoiceOpen(true);
+  };
+
+  const closePaymentModal = () => {
+    setPaymentOpen(false);
+    setPaymentCourse(null);
+  };
+
+  const handleAccessGranted = (course: StudentCourse) => {
+    closePaymentModal();
+    onStudyCourse(course);
+  };
+
+
 
   return (
     <main className="min-h-screen bg-paper-soft px-4 py-10 text-ink sm:px-6 lg:px-10 dark:bg-ink dark:text-paper">
       <div className="mx-auto max-w-content">
         <header>
-          <h1 className="text-3xl font-bold
-           leading-tight sm:text-4xl">
+          <h1 className="text-3xl font-bold leading-tight sm:text-4xl">
             Personalized CBT Contents
           </h1>
 
-          <p className="mt-3 max-w-2xl text-base font-[20px] leading-7
-           text-ink/65 dark:text-paper/65">
+          <p className="mt-3 max-w-2xl text-base font-[20px] leading-7 text-ink/65 dark:text-paper/65">
             Your courses are matched to your current college, faculty,
             department, and level. Unlock a course to access solo, peer, and
             multiplayer sessions.
           </p>
 
           <div className="mt-7 max-w-xl">
-            <label
-              htmlFor="course-search"
-              className="sr-only"
-            >
+            <label htmlFor="course-search" className="sr-only">
               Search courses
             </label>
 
             <div className="relative">
-              <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink/45 dark:text-paper/45" />
+              <Search
+                className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink/45 dark:text-paper/45"
+              />
 
               <input
                 id="course-search"
@@ -148,46 +174,48 @@ const CBTPage = ({ onStudyCourse, onBuyCourse }: CBTPageProps) => {
         )}
 
         {loading && (
-          <section className="mt-10 rounded-2xl border border-paper-line bg-paper p-10 text-center dark:border-ink-line dark:bg-ink-soft">
+          <section className="mt-10 rounded-2xl border border-paper-line bg-paper
+           p-10 text-center dark:border-ink-line dark:bg-ink-soft">
             Loading your personalized courses…
           </section>
         )}
 
         {!loading && !error && (
-          <section className="mt-10 flex flex-wrap w-full gap-5">
+          <section className="mt-10 flex flex-wrap w-full gap-10">
             {filteredCourses.map((course) => {
               const isLocked = course.access_status === "locked";
 
               return (
                 <article
                   key={course.id}
-                  className="relative overflow-hidden w-full lg:w-1/3 md:w-1/2 flex-shrink 
-                   rounded-2xl border border-paper-line bg-paper 
-                  p-6 transition hover:shadow-lg 
-                  dark:border-ink-line dark:bg-ink-soft"
-                >
+                  className="relative  w-full flex-col  h-[450px]
+                   lg:w-1/3 md:w-1/2 flex-shrink-0 rounded-2xl border border-paper-line
+                    bg-paper p-6 py-8 transition hover:shadow-lg dark:border-ink-line dark:bg-ink-soft"
+                > 
                   {isLocked && (
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 flex items-end justify-end bg-gradient-to-t from-ink/10 to-transparent p-6 opacity-40 dark:from-paper/10"
+                      className="pointer-events-none absolute inset-0 flex
+                       items-end justify-end bg-gradient-to-t from-ink/10 to-transparent 
+                       p-6 opacity-40 dark:from-paper/10"
                     >
                       <Lock className="h-24 w-24 text-ink/15 dark:text-paper/15" />
                     </div>
                   )}
-
+<div className="w-full h-3/4">
                   <div className="relative flex items-start justify-between gap-4">
-                    <div className="flex items-start gap-4">
+                    <div className="flex items-center gap-4">
                       <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gold-metal-soft">
-                        <Book className="h-5 w-5 text-ink dark:text-gold-300" />
+                        <Book className="h-5 w-5 text-black bg-black dark:text-gold-300" />
                       </div>
 
-                      <div className="flex flex-col">
+                      <div className="flex flex-col h-full justify-center">
                         <p className="text-sm font-bold uppercase tracking-wide">
                           {course.course_code}
                         </p>
 
                         <p className="mt-1 text-xs text-ink/55 dark:text-paper/55">
-                          {course.level}  {course.department_name}
+                          {course.level} {course.department_name}
                         </p>
                       </div>
                     </div>
@@ -205,23 +233,25 @@ const CBTPage = ({ onStudyCourse, onBuyCourse }: CBTPageProps) => {
                     </h2>
 
                     <div className="mt-3 flex items-start gap-2">
-                      <BookCopy className="mt-0.5 h-4 w-4 shrink-0 text-gold-600 dark:text-gold-300" />
-
+                      <BookCopy className="mt-0.5 h-6 w-6 shrink-0  text-gold-600 dark:text-gold-300" />
+   <div className="h-[150px]  flex-shink-0 overflow-y-scroll scroll-width-none py-5">
                       <p className="text-sm leading-6 text-ink/65 dark:text-paper/65">
                         {course.objective ||
                           "Course objectives will be published soon."}
                       </p>
+                      </div>
                     </div>
                   </div>
+                  </div>
 
-                  <div className="relative mt-7">
-                    <Button 
-                      className="w-full"
+                  <div className="relative h-1/4 flex flex-col justify-end">
+                    <Button
+                      className="w-full py-4"
                       text={
                         isLocked
                           ? course.price_amount
-                            ? `Get now — ${course.price_currency} ${course.price_amount}`
-                            : "Get now"
+                            ? `Get Now — ${course.price_currency} ${course.price_amount}`
+                            : "Get Now"
                           : "Study"
                       }
                       type="button"
@@ -234,9 +264,7 @@ const CBTPage = ({ onStudyCourse, onBuyCourse }: CBTPageProps) => {
 
             {filteredCourses.length === 0 && (
               <div className="rounded-2xl border border-paper-line bg-paper p-10 text-center md:col-span-2 xl:col-span-3 dark:border-ink-line dark:bg-ink-soft">
-                <h3 className="font-display text-2xl">
-                  No courses found
-                </h3>
+                <h3 className="font-display text-2xl">No courses found</h3>
 
                 <p className="mt-3 text-sm text-ink/65 dark:text-paper/65">
                   Try another course code or course name.
@@ -245,19 +273,46 @@ const CBTPage = ({ onStudyCourse, onBuyCourse }: CBTPageProps) => {
             )}
           </section>
         )}
+
         <CoursePaymentModal
-  open={paymentOpen}
-  course={paymentCourse}
+          open={paymentOpen}
+          course={paymentCourse}
+          onClose={closePaymentModal}
+          onAccessGranted={handleAccessGranted}
+            onStudyNow={onStudyCourse}
+        />
+        <AccessChoiceModal
+  open={accessChoiceOpen}
+  course={accessChoiceCourse}
+  questionsRemainingToday={10}
   onClose={() => {
-    setPaymentOpen(false);
-    setPaymentCourse(null);
+    setAccessChoiceOpen(false);
+    setAccessChoiceCourse(null);
   }}
-  onAccessGranted={(course) => {
-    setPaymentOpen(false);
-    setPaymentCourse(null);
-    onStudyCourse(course);
+  onTestQuestions = {(course) => {
+    setAccessChoiceOpen(false);
+    setAccessChoiceCourse(null);
+    onTestCourse(course);
   }}
+  onBuyNow={(course) => {
+    onBuyCourse(course)
+    setAccessChoiceOpen(false);
+    setAccessChoiceCourse(null);
+    setPaymentCourse(course);
+    setPaymentOpen(true);
+  }}
+
 />
+ <CbtRunnerOverlay
+               profile = {"undergraduate"}
+              open={previewSessionOpen}
+              session={null}
+              preview={previewSessionState}
+              onExit={() => setPreviewSessionOpen(false)}
+              submitDeadline = {null  }
+              onFinish={()=> {}}
+              userId = {userIdTransfer}
+            />
       </div>
     </main>
   );

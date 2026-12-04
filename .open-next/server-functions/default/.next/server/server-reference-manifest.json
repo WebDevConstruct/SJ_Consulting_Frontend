@@ -1,0 +1,16 @@
+{
+  "node": {
+    "40cc410fc27956a96d62c73e6e00e36828a392b03d": {
+      "workers": {
+        "app/guardian-consent/page": {
+          "moduleId": 40810,
+          "async": false
+        }
+      },
+      "filename": "src/app/guardian-consent/action.ts",
+      "exportedName": "approveConsent"
+    }
+  },
+  "edge": {},
+  "encryptionKey": "Hh7RSJ7jXivqui/+U+LKszx4AwKjM0OY5U8Tyypkm7w="
+}

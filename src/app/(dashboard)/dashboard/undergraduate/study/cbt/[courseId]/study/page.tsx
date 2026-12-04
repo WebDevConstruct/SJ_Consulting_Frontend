@@ -597,6 +597,7 @@ const StudyCoursePage = () => {
                <CbtRunnerOverlay
                profile = {"undergraduate"}
               open={runnerOpen}
+              preview={null}
               session={activeSession && activeSession.session_id?.length > 1 ? activeSession : 
                 acceptedSession?.status === "running" && acceptedSession?.kind === "peer" ? acceptedSession :
                  acceptedSession?.status !== "running" && recipientSession?.kind === "peer" && recipientSession?.status === "running" ? recipientSession : null  }

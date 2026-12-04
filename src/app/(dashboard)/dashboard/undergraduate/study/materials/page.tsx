@@ -8,7 +8,7 @@ import {
   ChevronRight,
   Loader2,
 } from "lucide-react";
-
+import { useStatusToast} from "@components/ui/status-toast";
 import { createClient } from "@/lib/supabase/client";
 
 type Course = {
@@ -17,7 +17,12 @@ type Course = {
   course_code: string;
   short_description: string | null;
 };
-
+type AccountVerification = {
+  current_college?: string | null;
+  current_faculty?: string | null;
+  current_department?: string | null;
+  current_level?: string | null;
+};
 type CourseTopic = {
   id: string;
   course_id: string;
@@ -32,7 +37,7 @@ type CourseTopic = {
 export default function StudyMaterialsPage() {
   const supabase = createClient();
   const router = useRouter();
-
+  const {showToast} = useStatusToast()
   const [isLoading, setIsLoading] = useState(true);
   const [courses, setCourses] = useState<Course[]>([]);
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
@@ -40,36 +45,139 @@ export default function StudyMaterialsPage() {
   const [selectedTopic, setSelectedTopic] = useState<CourseTopic | null>(null);
   const [isLoadingTopics, setIsLoadingTopics] = useState(false);
 
-  const loadCourses = useCallback(async () => {
-    setIsLoading(true);
+const loadCourses = useCallback(async () => {
+  setIsLoading(true);
 
-    try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
+  try {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
 
-      if (!user) {
-        router.replace("/sign-in");
-        return;
-      }
-
-      const { data, error } = await supabase
-        .from("courses")
-        .select("id, course_title, course_code, short_description")
-        .order("course_title", { ascending: true });
-
-      if (error) {
-        console.error("Failed to load courses:", error);
-        return;
-      }
-
-      setCourses((data ?? []) as unknown as Course[]);
-    } catch (error) {
-      console.error("Unexpected course loading error:", error);
-    } finally {
-      setIsLoading(false);
+    if (!user) {
+      router.replace("/sign-in");
+      return;
     }
-  }, [router, supabase]);
+
+    const verification = (user.user_metadata?.account_verification ??
+      {}) as AccountVerification;
+
+    const faculty = verification.current_faculty?.trim();
+    const department = verification.current_department?.trim();
+    const level = verification.current_level?.trim();
+
+    if (!faculty || !department || !level) {
+      setCourses([]);
+      return;
+    }
+
+    // 1. Find offerings that match the student's faculty,
+    // department, and level.
+    const { data: eligibleOfferings, error: offeringsError } =
+      await supabase
+        .from("course_offerings")
+        .select("course_id")
+        .eq("is_active", true)
+        .ilike("faculty_name", faculty)
+        .ilike("department_name", department)
+        .ilike("level", level);
+
+    if (offeringsError) {
+      console.error(
+        "Failed to load eligible course offerings:",
+        offeringsError,
+      );
+      setCourses([]);
+      return;
+    }
+
+    const eligibleCourseIds = (eligibleOfferings ?? [])
+      .map((offering) => offering.course_id)
+      .filter((courseId): courseId is string =>
+        Boolean(courseId),
+      );
+
+    if (eligibleCourseIds.length === 0) {
+      setCourses([]);
+      return;
+    }
+
+    // 2. Find courses the student has fully unlocked.
+    // RLS should ensure the student can only read their own rows.
+    const { data: accessRows, error: accessError } =
+      await supabase
+        .from("course_access")
+        .select("course_id")
+        .eq("user_id", user.id)
+        .eq("paid", true)
+        .eq("padlock", false)
+        .in("course_id", eligibleCourseIds)
+    
+        if (accessError ) {
+      console.error(
+        "Failed to load accessible courses:",
+        accessError,
+      );
+      setCourses([]);
+      return;
+    }
+
+
+       if(!accessRows?.[0]?.course_id){
+      showToast({
+        kind : "info",
+        title : "Course Access Information",
+        message : "Ensure you have paid for atleast one course before accessing the material"
+      })
+    }
+
+      
+
+    const accessibleCourseIds = (accessRows ?? [])
+      .map((accessRow) => accessRow.course_id)
+      .filter((courseId): courseId is string =>
+        Boolean(courseId),
+      );
+
+    if (accessibleCourseIds.length === 0) {
+      setCourses([]);
+      return;
+    }
+
+    // 3. Load only published courses that are both eligible
+    // and fully unlocked.
+    const { data, error } = await supabase
+      .from("courses")
+      .select(
+        "id, course_title, course_code, short_description",
+      )
+      .eq("status", "published")
+      .in("id", accessibleCourseIds)
+      .order("course_title", { ascending: true });
+
+    if (error) {
+      console.error("Failed to load courses:", error);
+      setCourses([]);
+      return;
+    }
+    if(data?.length < 1){
+      showToast({
+        kind : "info",
+        title : "Course Access Information",
+        message : "Ensure you have paid for atleast one course before accessing the material"
+      })
+    }
+
+    setCourses((data ?? []) as unknown as Course[]);
+  } catch (error) {
+    console.error(
+      "Unexpected course loading error:",
+      error,
+    );
+    setCourses([]);
+  } finally {
+    setIsLoading(false);
+  }
+}, [router, supabase]);
 
   const loadTopics = useCallback(async (course: Course) => {
     setSelectedCourse(course);

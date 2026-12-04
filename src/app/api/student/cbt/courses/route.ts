@@ -102,7 +102,30 @@ export async function GET() {
     });
   }
 
-  const { data: courses, error: coursesError } = await supabase
+const { data: eligibleOfferings, error: offeringsError } =
+  await supabase
+    .from("course_offerings")
+    .select("course_id")
+    .eq("is_active", true)
+    .ilike("faculty_name", faculty)
+    .ilike("department_name", department)
+    .ilike("level", level);
+
+if (offeringsError) {
+  return NextResponse.json(
+    { error: offeringsError.message },
+    { status: 500 },
+  );
+}
+
+const courseIds = (eligibleOfferings ?? [])
+  .map((offering) => offering.course_id)
+  .filter((courseId): courseId is string => Boolean(courseId));
+
+let courses: CourseRow[] = [];
+
+if (courseIds.length > 0) {
+  const { data: courseRows, error: coursesError } = await supabase
     .from("courses")
     .select(
       `
@@ -123,14 +146,7 @@ export async function GET() {
     `,
     )
     .eq("status", "published")
-    .ilike("college_name", college?.toLowerCase() || "")
-    .eq("course_offerings.is_active", true)
-    .ilike("course_offerings.faculty_name", faculty?.toLowerCase() || "")
-    .ilike(
-      "course_offerings.department_name",
-      department?.toLowerCase() || "",
-    )
-    .ilike("course_offerings.level", level || "")
+    .in("id", courseIds)
     .returns<CourseRow[]>();
 
   if (coursesError) {
@@ -140,7 +156,10 @@ export async function GET() {
     );
   }
 
-  const courseIds = (courses ?? []).map((course) => course.id);
+  courses = courseRows ?? [];
+}
+
+ // const courseIds = (courses ?? []).map((course) => course.id);
 
   const { data: accessRows, error: accessError } = await supabase
     .from("course_access")
