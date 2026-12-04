@@ -7,9 +7,11 @@ import {
   BookOpenText,
   ChevronRight,
   Loader2,
+  Lock
 } from "lucide-react";
 import { useStatusToast} from "@components/ui/status-toast";
 import { createClient } from "@/lib/supabase/client";
+import Link from "next/link";
 
 type Course = {
   id: string;
@@ -45,6 +47,47 @@ export default function StudyMaterialsPage() {
   const [selectedTopic, setSelectedTopic] = useState<CourseTopic | null>(null);
   const [isLoadingTopics, setIsLoadingTopics] = useState(false);
 
+const [userCourseAccess, setUserCourseAccess] = useState<boolean>(false)
+
+  // const CheckCourseAccess = useCallback(async(userId : string, course : Course)=>  {
+
+
+  //    const { data: accessRows, error: accessError } =
+  //     await supabase
+  //       .from("course_access")
+  //       .select("course_id, padlock")
+  //       .eq("user_id", userId )
+  //        .eq("padlock", false)
+  //       .eq("course_id", course.id)
+  //       .maybeSingle()
+    
+  //       if (accessError ) {
+  //     console.error(
+  //       "Failed to load accessible courses:",
+  //       accessError,
+  //     );
+  //     //setCourses([]);
+  //     return;
+  //   }
+
+
+  //      if(!accessRows?.course_id){
+      
+  //     showToast({
+  //       kind : "info",
+  //       title : "Course Access Information",
+  //       message : "Ensure you have paid for atleast one course before accessing the material"
+  //     })
+  //   }
+  //   if(accessRows?.course_id){
+  //    setUserCourseAccess(true)
+  //   }
+
+      
+
+  
+
+  // },[router, supabase])
 const loadCourses = useCallback(async () => {
   setIsLoading(true);
 
@@ -101,23 +144,72 @@ const loadCourses = useCallback(async () => {
       return;
     }
 
-    // 2. Find courses the student has fully unlocked.
+    
+
+    // 3. Load only published courses that are both eligible
+    // and fully unlocked.
+    console.log(eligibleCourseIds);
+    const { data, error } = await supabase
+      .from("courses")
+      .select(
+        "id, course_title, course_code, short_description",
+      )
+      .eq("status", "published")
+      .in("id", eligibleCourseIds)
+      .order("course_title", { ascending: true });
+console.log(data);
+    if (error) {
+      console.error("Failed to load courses:", error);
+      setCourses([]);
+      return;
+    }
+    if(data?.length < 1){
+      showToast({
+        kind : "info",
+        title : "Course Access Information",
+        message : "Ensure you have paid for atleast one course before accessing the material"
+      })
+    }
+ 
+
+    setCourses((data ?? []) as unknown as Course[]);
+
+  } catch (error) {
+    console.error(
+      "Unexpected course loading error:",
+      error,
+    );
+    setCourses([]);
+  } finally {
+    setIsLoading(false);
+  }
+}, [router, supabase]);
+ 
+  const loadTopics = useCallback(async (course: Course) => {
+       setSelectedCourse(course);
+    setSelectedTopic(null);
+    setIsLoadingTopics(true);
+
+    try {
+ const {
+      data: { user },
+    } = await supabase.auth.getUser();
+// 2. Find courses the student has fully unlocked.
     // RLS should ensure the student can only read their own rows.
     const { data: accessRows, error: accessError } =
       await supabase
         .from("course_access")
         .select("course_id")
-        .eq("user_id", user.id)
-        .eq("paid", true)
-        .eq("padlock", false)
-        .in("course_id", eligibleCourseIds)
+        .eq("user_id", user?.id)
+         .eq("padlock", false)
+        .eq("course_id", course.id)
     
         if (accessError ) {
       console.error(
         "Failed to load accessible courses:",
         accessError,
       );
-      setCourses([]);
+      //setCourses([]);
       return;
     }
 
@@ -139,55 +231,16 @@ const loadCourses = useCallback(async () => {
       );
 
     if (accessibleCourseIds.length === 0) {
-      setCourses([]);
+     // setCourses([]);
       return;
     }
 
-    // 3. Load only published courses that are both eligible
-    // and fully unlocked.
-    const { data, error } = await supabase
-      .from("courses")
-      .select(
-        "id, course_title, course_code, short_description",
-      )
-      .eq("status", "published")
-      .in("id", accessibleCourseIds)
-      .order("course_title", { ascending: true });
 
-    if (error) {
-      console.error("Failed to load courses:", error);
-      setCourses([]);
-      return;
-    }
-    if(data?.length < 1){
-      showToast({
-        kind : "info",
-        title : "Course Access Information",
-        message : "Ensure you have paid for atleast one course before accessing the material"
-      })
-    }
 
-    setCourses((data ?? []) as unknown as Course[]);
-  } catch (error) {
-    console.error(
-      "Unexpected course loading error:",
-      error,
-    );
-    setCourses([]);
-  } finally {
-    setIsLoading(false);
-  }
-}, [router, supabase]);
 
-  const loadTopics = useCallback(async (course: Course) => {
-    setSelectedCourse(course);
-    setSelectedTopic(null);
-    setIsLoadingTopics(true);
-
-    try {
       const { data, error } = await supabase
         .from("course_topics")
-        .select(  `id,
+        .select(`id,
      course_id,
      title,
      summary,
@@ -195,7 +248,7 @@ const loadCourses = useCallback(async () => {
      position,
      document_title,
      document_url`)
-        .eq("course_id", course.id)
+        .in("course_id", accessibleCourseIds)
         .eq("is_published", true)
         .order("position", { ascending: true });
 
@@ -205,6 +258,16 @@ const loadCourses = useCallback(async () => {
         return;
       }
 
+
+      if(data?.length < 1){
+     showToast({
+      kind : "info",
+      title : "Course Payment Required",
+      message : "For you access the service, you need to pay for the course"
+     })
+     return; 
+      }
+  
       setTopics((data ?? []) as CourseTopic[]);
     } catch (error) {
       console.error("Unexpected topic loading error:", error);
@@ -295,6 +358,7 @@ loadCourses();
             }}
             className="focus-gold flex items-center gap-2 text-[13.5px] font-medium text-current/70 hover:text-gold-500"
           >
+           
             <ArrowLeft className="h-4 w-4" />
             Back to courses
           </button>
@@ -324,11 +388,18 @@ loadCourses();
                 <span className="text-[13.5px]">Loading topics...</span>
               </div>
             ) : topics.length === 0 ? (
-              <div className="mt-6 rounded-sm border border-paper-line bg-paper-soft p-6 text-center dark:border-ink-line dark:bg-ink-surface">
-                <BookOpenText className="mx-auto h-7 w-7 text-gold-500 dark:text-gold-300" />
+              <div className="flex justify-center flex-col items-center mt-6 rounded-sm border border-paper-line bg-paper-soft gap-6 px-6 py-10 text-center dark:border-ink-line dark:bg-ink-surface">
+                <Lock className=" h-20 w-20 text-gold-500 dark:text-gold-300" />
                 <p className="mt-3 text-[14px] text-current/60">
-                  No study topics have been published for this course yet.
+                  Unlock the course to have full premium access to {selectedCourse?.course_code}.
                 </p>
+                <Link href="/dashboard/undergraduate/study/cbt"
+                className=" focus-gold flex justify-center items-center w-full rounded-sm border text-center self-center
+             border-gold-400 bg-gold-metal-soft px-5 py-6 ">
+                        <p  className="text-[14px] font-semibold text-ink">
+                  Get Now
+                  </p>
+                </Link>
               </div>
             ) : (
               <div className="mt-6 flex flex-col gap-3">
@@ -418,8 +489,14 @@ loadCourses();
                     </p>
                   ) : null}
                 </div>
+   
+  
+                <ChevronRight className="h-5 w-5 flex-shrink-0 text-current/40 
+                transition-transform group-hover:translate-x-1 group-hover:text-gold-500" />
+   
 
-                <ChevronRight className="h-5 w-5 flex-shrink-0 text-current/40 transition-transform group-hover:translate-x-1 group-hover:text-gold-500" />
+   
+   
               </button>
             ))
           )}

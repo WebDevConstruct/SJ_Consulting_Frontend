@@ -206,7 +206,7 @@ const retrieveUserDetails = async()=> {
                   <div className="relative flex items-start justify-between gap-4">
                     <div className="flex items-center gap-4">
                       <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gold-metal-soft">
-                        <Book className="h-5 w-5 text-black bg-black dark:text-gold-300" />
+                        <Book className="h-5 w-5 text-black  dark:text-gold-300" />
                       </div>
 
                       <div className="flex flex-col h-full justify-center">

@@ -24,7 +24,7 @@ import {
   SubmitCoursePreviewResponse,
   PreviewSession,
 } from "../CBT/cbt-types";
-
+import Link from "next/link";
 import { SubjectSelectModal } from "./subject-select-modal";
 
 interface CbtRunnerOverlayProps {
@@ -63,11 +63,11 @@ type OpponentStatus =
 
 type RunnerMode = "preview" | "session" | "none";
 
-type PreviewResponseItem = {
-  question_id: string;
-  selected_option: string | null;
-  is_correct: boolean;
-};
+// type PreviewResponseItem = {
+//   question_id: string;
+//   selected_option: string | null;
+//   is_correct: boolean;
+// };
 
 type SubmitCoursePreviewResult =
   | SubmitCoursePreviewResponse
@@ -137,7 +137,7 @@ export function CbtRunnerOverlay({
   onFinish,
   userId,
 }: CbtRunnerOverlayProps) {
-  const supabase = createClient();
+  const supabase = createClient();                                                                   
   const router = useRouter();
   const { showToast } = useStatusToast();
 
@@ -658,7 +658,8 @@ export function CbtRunnerOverlay({
   if (showPreviewResult && previewResult) {
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/80 px-6">
-        <div className="w-full max-w-md rounded-sm border border-paper-line bg-paper p-6 dark:border-ink-line dark:bg-ink">
+        <div className="w-full max-w-md rounded-sm border flex flex-col items-center
+         border-paper-line bg-paper p-6 dark:border-ink-line dark:bg-ink">
           <h2 className="font-display text-[20px]">
             Preview complete
           </h2>
@@ -667,13 +668,14 @@ export function CbtRunnerOverlay({
             You answered{" "}
             {previewResult.correct_answers} of{" "}
             {previewResult.total_questions} questions
-            correctly.
+            correctly. Unlock access to this course to have result answers, 
+            analysis and platinum features
           </p>
 
           <p className="mt-4 font-display text-[28px] text-gold-600 dark:text-gold-300">
             {previewResult.score_percentage}%
           </p>
-
+   <div className="w-full flex gap-2 justify-center items-center">
           <button
             type="button"
             onClick={() => {
@@ -681,10 +683,23 @@ export function CbtRunnerOverlay({
               resetPreviewState();
               onExit?.();
             }}
-            className="focus-gold mt-6 w-full rounded-sm border border-gold-400 bg-gold-metal-soft px-5 py-2.5 text-[13.5px] font-semibold text-ink"
+            className="focus-gold mt-6  rounded-sm border w-1/2
+             border-gold-400 bg-gold-metal-soft px-5 py-2.5 text-[13.5px] font-semibold text-ink"
           >
             Close preview
           </button>
+            <Link onClick={()=> {
+              setShowPreviewResult(false);
+            }}
+             href="/dashboard/undergraduate/study/cbt"
+                 className="focus-gold mt-6 w-1/2 rounded-sm border
+             border-gold-400 bg-gold-metal-soft px-5 py-2.5 flex justify-center">
+
+              <p className="text-[13.5px] font-semibold text-ink">
+                 Get Now
+                 </p>   
+                </Link>
+                </div>
         </div>
       </div>
     );
