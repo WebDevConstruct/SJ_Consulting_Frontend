@@ -1,0 +1,416 @@
+{
+  "version": 3,
+  "pages404": true,
+  "appType": "app",
+  "caseSensitive": false,
+  "basePath": "",
+  "redirects": [
+    {
+      "source": "/:path+/",
+      "destination": "/:path+",
+      "internal": true,
+      "priority": true,
+      "statusCode": 308,
+      "regex": "^(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))/$"
+    }
+  ],
+  "headers": [],
+  "onMatchHeaders": [],
+  "rewrites": {
+    "beforeFiles": [],
+    "afterFiles": [],
+    "fallback": []
+  },
+  "dynamicRoutes": [
+    {
+      "page": "/accommodation/[slug]",
+      "regex": "^/accommodation/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPslug": "nxtPslug"
+      },
+      "namedRegex": "^/accommodation/(?<nxtPslug>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/api/student/cbt/courses/[courseId]/verify-token",
+      "regex": "^/api/student/cbt/courses/([^/]+?)/verify\\-token(?:/)?$",
+      "routeKeys": {
+        "nxtPcourseId": "nxtPcourseId"
+      },
+      "namedRegex": "^/api/student/cbt/courses/(?<nxtPcourseId>[^/]+?)/verify\\-token(?:/)?$"
+    },
+    {
+      "page": "/api/undergraduate/analysis/[sessionId]",
+      "regex": "^/api/undergraduate/analysis/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPsessionId": "nxtPsessionId"
+      },
+      "namedRegex": "^/api/undergraduate/analysis/(?<nxtPsessionId>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/blog/[slug]",
+      "regex": "^/blog/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPslug": "nxtPslug"
+      },
+      "namedRegex": "^/blog/(?<nxtPslug>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/dashboard/aspirant/guidance/materials/[slug]",
+      "regex": "^/dashboard/aspirant/guidance/materials/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPslug": "nxtPslug"
+      },
+      "namedRegex": "^/dashboard/aspirant/guidance/materials/(?<nxtPslug>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/dashboard/aspirant/study/materials/[slug]",
+      "regex": "^/dashboard/aspirant/study/materials/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPslug": "nxtPslug"
+      },
+      "namedRegex": "^/dashboard/aspirant/study/materials/(?<nxtPslug>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/dashboard/undergraduate/analysis/[sessionId]",
+      "regex": "^/dashboard/undergraduate/analysis/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPsessionId": "nxtPsessionId"
+      },
+      "namedRegex": "^/dashboard/undergraduate/analysis/(?<nxtPsessionId>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/dashboard/undergraduate/study/cbt/[courseId]/study",
+      "regex": "^/dashboard/undergraduate/study/cbt/([^/]+?)/study(?:/)?$",
+      "routeKeys": {
+        "nxtPcourseId": "nxtPcourseId"
+      },
+      "namedRegex": "^/dashboard/undergraduate/study/cbt/(?<nxtPcourseId>[^/]+?)/study(?:/)?$"
+    },
+    {
+      "page": "/jamb/[slug]",
+      "regex": "^/jamb/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPslug": "nxtPslug"
+      },
+      "namedRegex": "^/jamb/(?<nxtPslug>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/mentorship/[slug]",
+      "regex": "^/mentorship/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPslug": "nxtPslug"
+      },
+      "namedRegex": "^/mentorship/(?<nxtPslug>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/unilag/[slug]",
+      "regex": "^/unilag/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPslug": "nxtPslug"
+      },
+      "namedRegex": "^/unilag/(?<nxtPslug>[^/]+?)(?:/)?$"
+    }
+  ],
+  "staticRoutes": [
+    {
+      "page": "/",
+      "regex": "^/(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/(?:/)?$"
+    },
+    {
+      "page": "/_global-error",
+      "regex": "^/_global\\-error(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/_global\\-error(?:/)?$"
+    },
+    {
+      "page": "/_not-found",
+      "regex": "^/_not\\-found(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/_not\\-found(?:/)?$"
+    },
+    {
+      "page": "/about",
+      "regex": "^/about(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/about(?:/)?$"
+    },
+    {
+      "page": "/accommodation",
+      "regex": "^/accommodation(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/accommodation(?:/)?$"
+    },
+    {
+      "page": "/account-deleted",
+      "regex": "^/account\\-deleted(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/account\\-deleted(?:/)?$"
+    },
+    {
+      "page": "/api/account/delete",
+      "regex": "^/api/account/delete(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/account/delete(?:/)?$"
+    },
+    {
+      "page": "/api/forgot-password",
+      "regex": "^/api/forgot\\-password(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/forgot\\-password(?:/)?$"
+    },
+    {
+      "page": "/api/student/cbt/courses",
+      "regex": "^/api/student/cbt/courses(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/student/cbt/courses(?:/)?$"
+    },
+    {
+      "page": "/api/student/cbt/payment",
+      "regex": "^/api/student/cbt/payment(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/student/cbt/payment(?:/)?$"
+    },
+    {
+      "page": "/api/student/cbt/preview",
+      "regex": "^/api/student/cbt/preview(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/student/cbt/preview(?:/)?$"
+    },
+    {
+      "page": "/api/student/cbt/session",
+      "regex": "^/api/student/cbt/session(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/student/cbt/session(?:/)?$"
+    },
+    {
+      "page": "/api/student/multiplayer/accept",
+      "regex": "^/api/student/multiplayer/accept(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/student/multiplayer/accept(?:/)?$"
+    },
+    {
+      "page": "/api/undergraduate/analysis",
+      "regex": "^/api/undergraduate/analysis(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/undergraduate/analysis(?:/)?$"
+    },
+    {
+      "page": "/auth/callback",
+      "regex": "^/auth/callback(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/auth/callback(?:/)?$"
+    },
+    {
+      "page": "/auth/confirm",
+      "regex": "^/auth/confirm(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/auth/confirm(?:/)?$"
+    },
+    {
+      "page": "/blog",
+      "regex": "^/blog(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/blog(?:/)?$"
+    },
+    {
+      "page": "/cookie-policy",
+      "regex": "^/cookie\\-policy(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/cookie\\-policy(?:/)?$"
+    },
+    {
+      "page": "/dashboard",
+      "regex": "^/dashboard(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/dashboard(?:/)?$"
+    },
+    {
+      "page": "/dashboard/aspirant",
+      "regex": "^/dashboard/aspirant(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/dashboard/aspirant(?:/)?$"
+    },
+    {
+      "page": "/dashboard/aspirant/analysis",
+      "regex": "^/dashboard/aspirant/analysis(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/dashboard/aspirant/analysis(?:/)?$"
+    },
+    {
+      "page": "/dashboard/aspirant/analysis/cpqa",
+      "regex": "^/dashboard/aspirant/analysis/cpqa(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/dashboard/aspirant/analysis/cpqa(?:/)?$"
+    },
+    {
+      "page": "/dashboard/aspirant/analysis/uaae",
+      "regex": "^/dashboard/aspirant/analysis/uaae(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/dashboard/aspirant/analysis/uaae(?:/)?$"
+    },
+    {
+      "page": "/dashboard/aspirant/analysis/uaae/results",
+      "regex": "^/dashboard/aspirant/analysis/uaae/results(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/dashboard/aspirant/analysis/uaae/results(?:/)?$"
+    },
+    {
+      "page": "/dashboard/aspirant/guidance",
+      "regex": "^/dashboard/aspirant/guidance(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/dashboard/aspirant/guidance(?:/)?$"
+    },
+    {
+      "page": "/dashboard/aspirant/profile",
+      "regex": "^/dashboard/aspirant/profile(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/dashboard/aspirant/profile(?:/)?$"
+    },
+    {
+      "page": "/dashboard/aspirant/study",
+      "regex": "^/dashboard/aspirant/study(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/dashboard/aspirant/study(?:/)?$"
+    },
+    {
+      "page": "/dashboard/undergraduate",
+      "regex": "^/dashboard/undergraduate(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/dashboard/undergraduate(?:/)?$"
+    },
+    {
+      "page": "/dashboard/undergraduate/analysis",
+      "regex": "^/dashboard/undergraduate/analysis(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/dashboard/undergraduate/analysis(?:/)?$"
+    },
+    {
+      "page": "/dashboard/undergraduate/gst",
+      "regex": "^/dashboard/undergraduate/gst(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/dashboard/undergraduate/gst(?:/)?$"
+    },
+    {
+      "page": "/dashboard/undergraduate/profile",
+      "regex": "^/dashboard/undergraduate/profile(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/dashboard/undergraduate/profile(?:/)?$"
+    },
+    {
+      "page": "/dashboard/undergraduate/study",
+      "regex": "^/dashboard/undergraduate/study(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/dashboard/undergraduate/study(?:/)?$"
+    },
+    {
+      "page": "/dashboard/undergraduate/study/cbt",
+      "regex": "^/dashboard/undergraduate/study/cbt(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/dashboard/undergraduate/study/cbt(?:/)?$"
+    },
+    {
+      "page": "/dashboard/undergraduate/study/materials",
+      "regex": "^/dashboard/undergraduate/study/materials(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/dashboard/undergraduate/study/materials(?:/)?$"
+    },
+    {
+      "page": "/favicon.ico",
+      "regex": "^/favicon\\.ico(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/favicon\\.ico(?:/)?$"
+    },
+    {
+      "page": "/forgot-password",
+      "regex": "^/forgot\\-password(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/forgot\\-password(?:/)?$"
+    },
+    {
+      "page": "/guardian-consent",
+      "regex": "^/guardian\\-consent(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/guardian\\-consent(?:/)?$"
+    },
+    {
+      "page": "/jamb",
+      "regex": "^/jamb(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/jamb(?:/)?$"
+    },
+    {
+      "page": "/mentorship",
+      "regex": "^/mentorship(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/mentorship(?:/)?$"
+    },
+    {
+      "page": "/pricing",
+      "regex": "^/pricing(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/pricing(?:/)?$"
+    },
+    {
+      "page": "/privacy-policy",
+      "regex": "^/privacy\\-policy(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/privacy\\-policy(?:/)?$"
+    },
+    {
+      "page": "/services",
+      "regex": "^/services(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/services(?:/)?$"
+    },
+    {
+      "page": "/signin",
+      "regex": "^/signin(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/signin(?:/)?$"
+    },
+    {
+      "page": "/signup",
+      "regex": "^/signup(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/signup(?:/)?$"
+    },
+    {
+      "page": "/terms",
+      "regex": "^/terms(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/terms(?:/)?$"
+    },
+    {
+      "page": "/unilag",
+      "regex": "^/unilag(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/unilag(?:/)?$"
+    },
+    {
+      "page": "/update-password",
+      "regex": "^/update\\-password(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/update\\-password(?:/)?$"
+    }
+  ],
+  "dataRoutes": [],
+  "rsc": {
+    "header": "rsc",
+    "varyHeader": "rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch",
+    "prefetchHeader": "next-router-prefetch",
+    "didPostponeHeader": "x-nextjs-postponed",
+    "contentTypeHeader": "text/x-component",
+    "suffix": ".rsc",
+    "prefetchSegmentHeader": "next-router-segment-prefetch",
+    "prefetchSegmentSuffix": ".segment.rsc",
+    "prefetchSegmentDirSuffix": ".segments",
+    "clientParamParsing": false,
+    "dynamicRSCPrerender": false
+  },
+  "rewriteHeaders": {
+    "pathHeader": "x-nextjs-rewritten-path",
+    "queryHeader": "x-nextjs-rewritten-query"
+  }
+}

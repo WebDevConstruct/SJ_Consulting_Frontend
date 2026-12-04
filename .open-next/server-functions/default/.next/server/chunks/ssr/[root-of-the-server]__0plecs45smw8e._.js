@@ -1,0 +1,3 @@
+module.exports=[(()=>{"use strict";return[18409,a=>{var b=a.i(43489);a.n(b)},45049,a=>{var b=a.i(18409);a.s(["default",()=>b.Image])},68611,a=>{let b={src:a.i(10585).default,width:630,height:583};a.s(["default",0,b])}]})(),93695,(a,b,c)=>{b.exports=a.x("next/dist/shared/lib/no-fallback-error.external.js",()=>require("next/dist/shared/lib/no-fallback-error.external.js"))},43489,(a,b,c)=>{let{createClientModuleProxy:d}=a.r(11857);a.n(d("[project]/node_modules/next/dist/client/image-component.js"))},10585,a=>{a.v("/_next/static/media/favicon.090mpq187d3if.ico"+(globalThis.NEXT_CLIENT_ASSET_SUFFIX||""))}];
+
+//# sourceMappingURL=%5Broot-of-the-server%5D__0plecs45smw8e._.js.map

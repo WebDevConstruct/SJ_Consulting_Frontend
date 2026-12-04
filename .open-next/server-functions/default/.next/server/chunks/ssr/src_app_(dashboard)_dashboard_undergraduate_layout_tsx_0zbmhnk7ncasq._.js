@@ -1,0 +1,3 @@
+module.exports=[65255,a=>{"use strict";let b=(0,a.i(11857).registerClientReference)(function(){throw Error("Attempted to call the default export of [project]/src/app/(dashboard)/dashboard/undergraduate/layout.tsx from the server, but it's on the client. It's not possible to invoke a client function from the server, it can only be rendered as a Component or passed to props of a Client Component.")},"[project]/src/app/(dashboard)/dashboard/undergraduate/layout.tsx","default");a.s(["default",0,b])},54224,a=>{"use strict";var b=a.i(65255);a.n(b)},3987,function(a){a.n(a.i(54224))}];
+
+//# sourceMappingURL=src_app_%28dashboard%29_dashboard_undergraduate_layout_tsx_0zbmhnk7ncasq._.js.map
