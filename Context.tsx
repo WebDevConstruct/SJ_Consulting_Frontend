@@ -1,6 +1,7 @@
 "use client"
 import {createContext, useState, useContext, useEffect} from "react";
-import {StartedSession} from "@lib/study/cbt-api";
+import {StartedSession,} from "@lib/study/cbt-api";
+import { PreviewSession } from "@components/CBT/cbt-types"
 import { SessionNotification } from "@/components/SessionResultPopUp";
 import {usermetadata} from "@/types/UserTypes";
 import {createClient} from "@lib/supabase/client";
@@ -80,7 +81,11 @@ type contextTypes = {
     course : CourseResponse["course"] | null,
     setCourse : React.Dispatch<React.SetStateAction<CourseResponse["course"] | null>>,
     paymentRequest : CoursePaymentRequest | null,
-    setPaymentRequest : React.Dispatch<React.SetStateAction<CoursePaymentRequest | null>>
+    setPaymentRequest : React.Dispatch<React.SetStateAction<CoursePaymentRequest | null>>,
+    previewSessionState : PreviewSession | null,
+    setPreviewSessionState : React.Dispatch<React.SetStateAction<PreviewSession | null>>,
+    previewSessionOpen : boolean,
+    setPreviewSessionOpen : React.Dispatch<React.SetStateAction<boolean>>
 }
 const contextTree : React.Context<contextTypes> = createContext({} as contextTypes);
 export const useGlobalContext =()=> useContext(contextTree);
@@ -112,6 +117,8 @@ export const ContextProvider = ({children}: {children ?: React.ReactNode})=> {
       questions: [],
       status : "pending"
     } )
+    const [previewSessionState, setPreviewSessionState] = useState<PreviewSession | null>(null);
+      const [previewSessionOpen, setPreviewSessionOpen] = useState<boolean>(false)
     const [acceptedSession, setAcceptedSession] = useState<StartedSession & {status : string}>( { 
         session_id: "",
       kind: "peer",
@@ -176,7 +183,9 @@ useEffect(()=> {
         courseId, setCourseId,
         userAuthInfo, setUserAuthInfo,
         activeSession, setActiveSession,
-         paymentRequest, setPaymentRequest
+         paymentRequest, setPaymentRequest,
+         previewSessionState, setPreviewSessionState,
+         previewSessionOpen, setPreviewSessionOpen
     }
     return (
         <contextTree.Provider value={hold}>

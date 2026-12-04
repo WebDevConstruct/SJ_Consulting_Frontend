@@ -109,7 +109,8 @@ export default function UndergraduateSessionDetailPage() {
       <div className="mx-auto max-w-content px-4 py-10 sm:px-6 lg:px-8">
         <Link
           href="/dashboard/undergraduate/analysis"
-          className="text-sm bg-gold-metal-soft rounded-lg py-5 px-3 font-medium hover:underline dark:text-gold-200 mb-[20px]"
+          className="text-sm bg-gold-metal-soft rounded-lg py-5 px-3
+           font-bold hover:underline dark:text-white text-black mb-[20px]"
         >
           Back to analysis
         </Link>

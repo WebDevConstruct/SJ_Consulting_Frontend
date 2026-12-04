@@ -5,32 +5,51 @@ import { motion } from "framer-motion";
 import { Check, Clock, Grid3x3, X } from "lucide-react";
 import {
   submitCbtSession,
-  type StartedSession, cancelCbtSession, type SubmitSessionOpponent,
-  type SubmitCbtSessionResult, type SubmitSessionAnswer
+  cancelCbtSession,
+  type StartedSession,
+  type SubmitSessionOpponent,
+  type SubmitCbtSessionResult,
+  type SubmitSessionAnswer,
 } from "@/lib/study/cbt-api";
 import { createClient } from "@/lib/supabase/client";
-import {useSessionResultPopUp} from "@components/useSessionResultPopUp";
-import {useStatusToast} from "@/components/ui/status-toast";
+import { useSessionResultPopUp } from "@components/useSessionResultPopUp";
+import { useStatusToast } from "@/components/ui/status-toast";
 import SessionWaitingRoom from "../SessionWaitingRoom";
-import  SessionResultPopUp  from "../SessionResultPopUp";
-import {useGlobalContext} from "../../../Context";
+import SessionResultPopUp from "../SessionResultPopUp";
+import { useGlobalContext } from "../../../Context";
 import { useRouter } from "next/navigation";
 import { CancelSessionModal } from "./cancel-session-modal";
+import {
+  PreviewQuestion,
+  SubmitCoursePreviewResponse,
+  PreviewSession,
+} from "../CBT/cbt-types";
+
 import { SubjectSelectModal } from "./subject-select-modal";
+
 interface CbtRunnerOverlayProps {
-  profile  : "aspirant" | "undergraduate";
+  profile: "aspirant" | "undergraduate";
   open: boolean;
   session: StartedSession | null;
+  preview: PreviewSession | null;
   onExit?: () => void;
   submitDeadline?: string | null;
   onFinish: (result: SubmitCbtSessionResult) => void;
-  userId ?: string
+  userId?: string;
 }
 
 interface NormalizedOption {
   id: string;
   text: string;
 }
+
+type NormalizedPreviewQuestion = {
+  id: string;
+  prompt: string;
+  explanation?: string | null;
+  options: NormalizedOption[];
+  answer ?: string | null
+};
 
 type OpponentStatus =
   | "invited"
@@ -42,7 +61,21 @@ type OpponentStatus =
   | "forfeited"
   | "completed";
 
-function normalizeOptions(options: unknown[]): NormalizedOption[] {
+type RunnerMode = "preview" | "session" | "none";
+
+type PreviewResponseItem = {
+  question_id: string;
+  selected_option: string | null;
+  is_correct: boolean;
+};
+
+type SubmitCoursePreviewResult =
+  | SubmitCoursePreviewResponse
+  | { error: string };
+
+function normalizeOptions(
+  options: unknown[],
+): NormalizedOption[] {
   return (options ?? []).map((option, index) => {
     if (typeof option === "string") {
       return {
@@ -71,6 +104,17 @@ function normalizeOptions(options: unknown[]): NormalizedOption[] {
   });
 }
 
+function normalizePreviewQuestions(
+  questions: PreviewQuestion[],
+): NormalizedPreviewQuestion[] {
+  return (questions ?? []).map((question) => ({
+    id: question.id,
+    prompt: question.question_text,
+    explanation: null,
+    options: normalizeOptions(question.options ?? []),
+  }));
+}
+
 function formatTime(totalSeconds: number) {
   const minutes = Math.floor(totalSeconds / 60)
     .toString()
@@ -87,43 +131,109 @@ export function CbtRunnerOverlay({
   profile,
   open,
   session,
+  preview,
   onExit,
   submitDeadline,
   onFinish,
-  userId
+  userId,
 }: CbtRunnerOverlayProps) {
   const supabase = createClient();
-const [sessionStatus, setSessionStatus] = useState<"running" | "completed" | "pending"| "canceled" | "forfeited">("running");
-  const questions = useMemo(
-    () => session?.questions ?? [],
-    [session],
-  );
   const router = useRouter();
-  const { setNotification, setActiveSession} = useGlobalContext();
+  const { showToast } = useStatusToast();
+
+  const {
+    setNotification,
+    setActiveSession,
+    setPreviewSessionState,
+    setAcceptedSession,
+    setRecipientSession,
+    acceptedSession,
+    recipientSession,
+  } = useGlobalContext();
+
+  const { notification, showResultForSession } =
+    useSessionResultPopUp(supabase, userId);
+
+  const [sessionStatus, setSessionStatus] = useState<
+    "running" | "completed" | "pending" | "canceled" | "forfeited"
+  >("running");
+
+  const [previewQuestions, setPreviewQuestions] = useState<
+    NormalizedPreviewQuestion[]
+  >([]);
+
+  const [previewResult, setPreviewResult] =
+    useState<SubmitCoursePreviewResponse | null>(null);
+
+  const [showPreviewResult, setShowPreviewResult] =
+    useState(false);
+
+  const [isSubmittingPreview, setIsSubmittingPreview] =
+    useState(false);
+
   const [isCanceling, setIsCanceling] = useState(false);
-  const [showCancelConfirm, setShowCancelConfirm] = useState(false)
-const { notification, showResultForSession} = useSessionResultPopUp(supabase, userId)
+  const [showCancelConfirm, setShowCancelConfirm] =
+    useState(false);
+
   const [index, setIndex] = useState(0);
-  const {showToast} = useStatusToast()
   const [answers, setAnswers] = useState<
     Record<string, string | null>
   >({});
-  const [participantsSessionCompleted, setParticipantsSessionCompleted] = useState<number>(0)
-  const [totalParticipants, setTotalParticipants] = useState(0)
-  const [showReview, setShowReview] = useState<boolean>(false)
+
+  const [participantsSessionCompleted, setParticipantsSessionCompleted] =
+    useState<number>(0);
+
+  const [totalParticipants, setTotalParticipants] = useState(0);
+  const [showReview, setShowReview] = useState<boolean>(false);
+
   const [revealed, setRevealed] = useState<
     Record<string, string>
   >({});
+
   const [showJump, setShowJump] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [submitting, setSubmitting] = useState(false);
-  const {setAcceptedSession, setRecipientSession, acceptedSession , recipientSession} = useGlobalContext()
-  const [result, setResult] = useState<SubmitCbtSessionResult | null>(
-    null,
-  );
-  const [participantInfo, setParticipantInfo] = useState<SubmitSessionOpponent | null>({} as SubmitSessionOpponent);
+
+  const [result, setResult] =
+    useState<SubmitCbtSessionResult | null>(null);
+
+  const [participantInfo, setParticipantInfo] =
+    useState<SubmitSessionOpponent | null>(
+      {} as SubmitSessionOpponent,
+    );
+
   const [waitingRoom, setWaitingRoom] = useState(false);
+
+  const [opponentStatus, setOpponentStatus] =
+    useState<OpponentStatus | null>(null);
+
+  const runnerMode: RunnerMode =
+    preview && !session
+      ? "preview"
+      : session
+        ? "session"
+        : "none";
+
+  const isPreview = runnerMode === "preview";
+
+  const previewQuestionsNormalized = useMemo(
+    () =>
+      preview?.questions
+        ? normalizePreviewQuestions(preview.questions)
+        : [],
+    [preview],
+  );
+
+  const questions = useMemo(
+    () =>
+      isPreview
+        ? previewQuestionsNormalized
+        : session?.questions ?? [],
+    [isPreview, previewQuestionsNormalized, session],
+  );
+
   const current = questions[index];
+
   const currentOptions = useMemo(
     () => normalizeOptions(current?.options ?? []),
     [current],
@@ -133,336 +243,279 @@ const { notification, showResultForSession} = useSessionResultPopUp(supabase, us
     Boolean,
   ).length;
 
-  //RESETING THE FIELDS OF THE SOLO AND PEER SESSION PARTCIPANTS TO ENSURE THE\
-//SAME STATES ARE NOT PASSED TO A DIFFERENT SESSION, AND PREVENTS THE CREATION OF 
-// A DIFFERENT SCENARIO
-const resetFields = ()=> {
-//  setStep("pending")
-if(window !== undefined){
-window.location.reload()
-}
-      setAcceptedSession({ 
-        session_id: "",
+  const previewQuestionsRemaining =
+    preview?.questions_remaining_today ?? 0;
+
+  const resetFields = () => {
+    setAcceptedSession({
+      session_id: "",
       kind: "solo",
       mode: "exam",
-      track_type:  profile === "aspirant" ?  "subject" : "courses",
-      submit_deadline : "",
-      subjectId : "",
+      track_type:
+        profile === "aspirant" ? "subject" : "courses",
+      submit_deadline: "",
+      subjectId: "",
       question_count: 0,
       duration_seconds: 0,
       questions: [],
-      status : "pending"
-    } );
-      setRecipientSession({ 
-        session_id: "",
-      kind: "peer",
-      mode: "exam",
-      track_type:    profile === "aspirant" ?  "subject" : "courses",
-      submit_deadline : "",
-      subjectId : "",
-      question_count: 0,
-      duration_seconds: 0,
-      questions: [],
-      status : "pending"
-    } )
-    setActiveSession({ 
-        session_id: "",
-      kind: "peer",
-      mode: "exam",
-      track_type:  profile === "aspirant" ?  "subject" : "courses",
-      submit_deadline : "",
-      subjectId : "",
-      question_count: 0,
-      duration_seconds: 0,
-      questions: [],
-      status : "pending"
-    })
-    router.replace("/dashboard/undergraduate/study")
-  }
-  //let participantInformation : SubmitSessionOpponent | null = null;
-//FETCH PARTICIPANT IN THAT SESSION ON ENTERING THE APPLICATION..
-const viewTheParticipantInSession = async()=> {
-
-const { data: participants, error } = await supabase
-  .from("cbt_session_participants")
-  .select(
-    `
-      id,
-      session_id,
-      user_id,
-      role,
-      status,
-      joined_at,
-      disconnected_at,
-      completed_at,
-      final_rank,
-      points_awarded,
-      is_winner
-    `,
-  )
-  .eq("session_id", session?.session_id);
-
-if (error) {
-  throw error;
-}
-
-// const currentPlayer = participants?.find(
-//   (participant) => participant.user_id === participantInfo?.user_id,
-// );
-
-const opponent = participants?.find(
-  (participant) => participant.user_id !== participantInfo?.user_id,
-);
-
-setOpponentStatus(opponent?.status ?? null);
-}
-
-  const [opponentStatus, setOpponentStatus] =
-          useState<OpponentStatus | null>(null);
-      let opponentCompleted = false
-
-          const refreshPeerState = async () => {
-  if (!session?.session_id) return;
-
-if(opponentCompleted === false){
-  const { data: participants, error } = await supabase
-    .from("cbt_session_participants")
-    .select("user_id, status, completed_at")
-    .eq("session_id", session.session_id);
-
-  if (error) {
-    showToast({
-      kind: "error",
-      title: "Session Retrieval Error",
-      message: "The system failed to retrieve participant status."
+      status: "pending",
     });
-    return;
-  }
 
-  const opponent = participants?.find(
-    (participant) => participant.user_id !== userId
-  );
+    setRecipientSession({
+      session_id: "",
+      kind: "peer",
+      mode: "exam",
+      track_type:
+        profile === "aspirant" ? "subject" : "courses",
+      submit_deadline: "",
+      subjectId: "",
+      question_count: 0,
+      duration_seconds: 0,
+      questions: [],
+      status: "pending",
+    });
 
-   opponentCompleted = opponent?.status === "completed";
+    setActiveSession({
+      session_id: "",
+      kind: "peer",
+      mode: "exam",
+      track_type:
+        profile === "aspirant" ? "subject" : "courses",
+      submit_deadline: "",
+      subjectId: "",
+      question_count: 0,
+      duration_seconds: 0,
+      questions: [],
+      status: "pending",
+    });
 
-  setTotalParticipants(participants?.length ?? 0);
-  setParticipantsSessionCompleted(
-    participants?.filter((p) => p.status === "completed").length ?? 0
-  );
-
-  setWaitingRoom(!opponentCompleted);
-  if(opponentCompleted && sessionStatus !== "completed"){
-    await showResultForSession(session.session_id);
-  }
-}
-};
-
-//ENSURES THE SESSION IS COMPLETED, WHEN THE SESSION IS COMPLETED THE WAITING ROOM CHANGES TO FALSE AND THE SESSION
-//RESULT IS SHON OR DISPLAYED TO THE USER SCREEN
-useEffect(() => {
-  if (!session?.session_id) return;
-    const trigger = async()=> {
-
-await refreshPeerState()
-  }
-   trigger();
-  const channel = supabase
-    .channel(`peer-session-${session.session_id}`)
-    .on(
-      "postgres_changes",
-      {
-        event: "UPDATE",
-        schema: "public",
-        table: "cbt_sessions",
-        filter: `id=eq.${session.session_id}`
-      },
-      async (payload) => {
-        const updated = payload.new as { status?: string };
-
-        if (updated.status === "completed") {
-          setSessionStatus("completed");
-          setWaitingRoom(false);
-          await showResultForSession(session.session_id);
-        }
-      }
-    )
-    .subscribe();
-
-  return () => {
-    void supabase.removeChannel(channel);
- //   opponentCompleted = false
+    setPreviewSessionState(null);
+    router.replace("/dashboard/undergraduate/study");
   };
-}, [session?.session_id, showResultForSession]);
-           
-          
 
+  const resetPreviewState = () => {
+    setPreviewQuestions([]);
+    setPreviewResult(null);
+    setShowPreviewResult(false);
+    setAnswers({});
+    setIndex(0);
+    setShowJump(false);
+    setShowCancelConfirm(false);
+  };
 
-//         useEffect(() => {
-//           console.log(session?.session_id, participantInfo?.user_id);
-     
-//           if (!session?.session_id || !participantInfo?.user_id) return;
-//          //  viewTheParticipantInSession()
-//       //     let isMounted = true;
-    
-//         // if(!session?.session_id || !participantInfo?.user_id) return;
-//            const channel = supabase
-//     .channel(
-//       `opponent-submission:${session.session_id}:${participantInfo.user_id}`,
-//     )
-//     .on(
-//       "postgres_changes",
-//       {
-//         event: "UPDATE",
-//         schema: "public",
-//         table: "cbt_session_participants",
-//         filter: `session_id=eq.${session.session_id}`,
-//       },
-//       (payload) => {
-//         const updated = payload.new as {
-//           user_id?: string;
-//           status?: OpponentStatus;
-//         };
+  const refreshPeerState = async () => {
+    if (!session?.session_id) return;
 
-//         if (!updated.user_id) return;
+    const { data: participants, error } = await supabase
+      .from("cbt_session_participants")
+      .select("user_id, status, completed_at")
+      .eq("session_id", session.session_id);
 
-//         // Ignore updates to the current user's own participant row.
-//         if (updated.user_id === participantInfo.user_id) return;
+    if (error) {
+      showToast({
+        kind: "error",
+        title: "Session Retrieval Error",
+        message:
+          "The system failed to retrieve participant status.",
+      });
+      return;
+    }
 
-//         if (updated.status) {
-//           setOpponentStatus(updated.status);
-//         }
+    const opponent = participants?.find(
+      (participant) => participant.user_id !== userId,
+    );
 
-//         if (updated.status === "forfeited") {
-//           setSessionStatus("canceled");
-//           setWaitingRoom(false);
-//           setShowCancelConfirm(false);
+    const opponentCompleted =
+      opponent?.status === "completed";
 
-//           showToast({
-//             kind: "info",
-//             title: "Session canceled",
-//             message: "Your opponent canceled the Peer session.",
-//           });
+    setTotalParticipants(participants?.length ?? 0);
 
-//           resetFields();
-//           return;
-//         }
+    setParticipantsSessionCompleted(
+      participants?.filter(
+        (participant) => participant.status === "completed",
+      ).length ?? 0,
+    );
 
-//         if (updated.status === "completed") {
-//           showToast({
-//             kind: "info",
-//             title: "Opponent finished",
-//             message:
-//               "Your opponent has completed the session. Finish your session to see the result.",
-//           });
+    setWaitingRoom(!opponentCompleted);
 
-//           return;
-//         }
+    if (
+      opponentCompleted &&
+      sessionStatus !== "completed"
+    ) {
+      await showResultForSession(session.session_id);
+    }
+  };
 
-//         if (updated.status === "disconnected") {
-//           showToast({
-//             kind: "warning",
-//             title: "Opponent disconnected",
-//             message:
-//               "Your opponent lost connection. The session may end if they do not reconnect.",
-//           });
+  useEffect(() => {
+    if (
+      !open ||
+      runnerMode !== "session" ||
+      !session?.session_id
+    ) {
+      return;
+    }
 
-//           return;
-//         }
-//       },
-//     )
-//     .subscribe();
+    const trigger = async () => {
+      await refreshPeerState();
+    };
 
-//   return () => {
-//     void supabase.removeChannel(channel);
-//   };
-// }, [
-//   session?.session_id,
-//   participantInfo?.user_id,
-//   supabase,
-//   resetFields,
-//   showToast,
-// ]);
-      
-     
-      
+    trigger();
+
+    const channel = supabase
+      .channel(`peer-session-${session.session_id}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "cbt_sessions",
+          filter: `id=eq.${session.session_id}`,
+        },
+        async (payload) => {
+          const updated = payload.new as {
+            status?: string;
+          };
+
+          if (updated.status === "completed") {
+            setSessionStatus("completed");
+            setWaitingRoom(false);
+            await showResultForSession(session.session_id);
+          }
+        },
+      )
+      .subscribe();
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [
+    open,
+    runnerMode,
+    session?.session_id,
+    showResultForSession,
+  ]);
+
   const handleSubmit = async () => {
- 
     if (!session || submitting) return;
 
     setSubmitting(true);
 
     try {
-      ///////////============= THE OPPONENT STATUS CHECK=============\\\\\\\
-       
       const submitted = await submitCbtSession(
         supabase,
         session.session_id,
         answers,
       );
 
-    
-//participantsInSession()
-      if(!submitted?.session_id){
+      if (!submitted?.session_id) {
         showToast({
-          kind : "error",
-          title : "A Session Retrieval Error",
-          message : "Grade Submitted, but an issue in allocating your points has occured"
-})
-
+          kind: "error",
+          title: "A Session Retrieval Error",
+          message:
+            "Grade submitted, but an issue in allocating your points has occurred.",
+        });
       }
-    // console.log("Checking the Opponents Value", submitted?.opponent)
-      if(submitted?.opponent?.status=== "completed" ){
-     // setParticipantInfo(submitted?.opponent)
-     setSessionStatus("completed")
-      await showResultForSession(session?.session_id)
-       setWaitingRoom(false);
 
-      }else if(submitted?.opponent?.status === "active" 
-        || submitted?.opponent?.status === "invited" 
-        || submitted?.opponent?.status === "accepted" || submitted?.opponent
-        ?.status === "disconnected"){
-            setParticipantInfo(submitted?.opponent)
-         
-        //  setParticipantInfo(submitted.opponent)
- //  participantsInSession();
-   setWaitingRoom(true);
-      
+      if (submitted?.opponent?.status === "completed") {
+        setSessionStatus("completed");
+        await showResultForSession(session?.session_id);
+        setWaitingRoom(false);
+      } else if (
+        submitted?.opponent?.status === "active" ||
+        submitted?.opponent?.status === "invited" ||
+        submitted?.opponent?.status === "accepted" ||
+        submitted?.opponent?.status === "disconnected"
+      ) {
+        setParticipantInfo(submitted?.opponent);
+        setWaitingRoom(true);
       }
-  
-        showToast({
-          kind : "success",
-          title : "Session Completed",
-          message : "Your session has been completed successfully."
-        })
-      
-      
- 
+
+      showToast({
+        kind: "success",
+        title: "Session Completed",
+        message:
+          "Your session has been completed successfully.",
+      });
+
       setResult(submitted);
-    
     } catch (error) {
       console.error(error);
-      alert(
-        error instanceof Error
-          ? error.message
-          : "Could not submit this session.",
-      );
+
+      showToast({
+        kind: "error",
+        title: "Submission failed",
+        message:
+          error instanceof Error
+            ? error.message
+            : "Could not submit this session.",
+      });
     } finally {
       setSubmitting(false);
     }
   };
 
+  const handlePreviewSubmit = async () => {
+    if (!preview?.preview_token || isSubmittingPreview) {
+      return;
+    }
 
-  //console.log(participantInfo?.user_id)
+    setIsSubmittingPreview(true);
+
+    try {
+      const answersPayload = questions.map((question) => ({
+        question_id: question.id,
+        selected_option: answers[question.id] ?? "",
+      }));
+
+      const { data, error } = await supabase.rpc(
+        "submit_course_preview",
+        {
+          p_preview_token: preview.preview_token,
+          p_answers: answersPayload,
+        },
+      );
+
+      if (error) {
+        showToast({
+          kind: "error",
+          title: "Preview submission failed",
+          message: error.message,
+        });
+        return;
+      }
+
+      const submitResult =
+        data as SubmitCoursePreviewResult;
+
+      if ("error" in submitResult) {
+        showToast({
+          kind: "error",
+          title: "Preview submission failed",
+          message: submitResult.error,
+        });
+        return;
+      }
+
+      setPreviewResult(submitResult);
+      setShowPreviewResult(true);
+    } finally {
+      setIsSubmittingPreview(false);
+    }
+  };
+
   useEffect(() => {
-   // console.log("Running effect")
-    if (!open || !session || session.mode !== "exam") {
+    if (
+      !open ||
+      runnerMode !== "session" ||
+      !session ||
+      session.mode !== "exam"
+    ) {
       return;
     }
 
     const deadline = submitDeadline
       ? new Date(submitDeadline).getTime()
       : Date.now() + session.duration_seconds * 1000;
-
 
     const tick = () => {
       const remaining = Math.max(
@@ -472,9 +525,12 @@ await refreshPeerState()
 
       setSecondsLeft(remaining);
 
-      if (remaining === 0 && result === null && waitingRoom === false) {
+      if (
+        remaining === 0 &&
+        result === null &&
+        waitingRoom === false
+      ) {
         window.clearInterval(interval);
-       
         handleSubmit();
       }
     };
@@ -482,44 +538,53 @@ await refreshPeerState()
     tick();
 
     const interval = window.setInterval(tick, 1000);
-    const MidInterval = window.setInterval(()=> {
-     // SessionCheck();
-      /////console.log(participantInfo?.user_id)
-      //  if(participantInfo?.user_id ){
-      // loadOpponentStatus()
-      //  }
-     
-      
-    }, 20000)//Every 20 seconda
+
     return () => {
       window.clearInterval(interval);
-      window.clearInterval(MidInterval);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, session, participantInfo, submitDeadline]);
+  }, [
+    open,
+    runnerMode,
+    session,
+    participantInfo,
+    submitDeadline,
+  ]);
 
-  //Listening for Session Notifications
-
-//console.log(notification)
   useEffect(() => {
     if (!open) {
-
-      function anon(){
-     setIndex(0);
+      setIndex(0);
       setShowReview(false);
       setAnswers({});
       setRevealed({});
       setShowJump(false);
       setResult(null);
       setSubmitting(false);
-      }
-      anon();
+      setPreviewQuestions([]);
+      setPreviewResult(null);
+      setShowPreviewResult(false);
+      setIsSubmittingPreview(false);
     }
   }, [open]);
 
-  if (!open || !session || !current) return null;
+  if (!open || runnerMode === "none") {
+    return null;
+  }
 
-  const isPractice = session.mode === "practice";
+  if (isPreview && !current) {
+    return null;
+  }
+
+  if (
+    runnerMode === "session" &&
+    (!session || !current)
+  ) {
+    return null;
+  }
+
+  const isPractice =
+    runnerMode === "session" &&
+    session?.mode === "practice";
+
   const revealedAnswer = revealed[current.id];
   const hasRevealed = Boolean(revealedAnswer);
 
@@ -547,337 +612,377 @@ await refreshPeerState()
     setShowJump(false);
   };
 
-
-  
-
-
   const handleCancelSession = async () => {
-  if (!session?.session_id || isCanceling) return;
+    if (!session?.session_id || isCanceling) return;
 
-  setIsCanceling(true);
+    setIsCanceling(true);
 
-  try {
-    const { data, error } = await supabase.rpc("cancel_cbt_session", {
-      p_session_id: session.session_id,
-    });
+    try {
+      const { data, error } = await supabase.rpc(
+        "cancel_cbt_session",
+        {
+          p_session_id: session.session_id,
+        },
+      );
 
-    if (error) {
-      console.error("SESSION_CANCEL_FAILED", {
-        code: error.code,
-        message: error.message,
-        details: error.details,
-        hint: error.hint,
-      });
+      if (error) {
+        console.error("SESSION_CANCEL_FAILED", {
+          code: error.code,
+          message: error.message,
+          details: error.details,
+          hint: error.hint,
+        });
+
+        showToast({
+          kind: "error",
+          title: "Cancellation failed",
+          message: "Session failed to cancel.",
+        });
+        return;
+      }
 
       showToast({
-        kind: "error",
-        title: "Cancellation failed",
-        message: "Session Failed to Cancel",
+        kind: "success",
+        title: "Session Canceled",
+        message:
+          "You have successfully canceled this session.",
       });
-      return;
-    }
 
-      showToast({
-        kind : "success",
-        title : "Session Canceled",
-        message : "You have successfully canceled this session",
-      })
       resetFields();
-      
-    setShowCancelConfirm(false);
- 
-    
+      setShowCancelConfirm(false);
+    } finally {
+      setIsCanceling(false);
+    }
+  };
 
-    //setSessionStatus("canceled");
-
-
-  } finally {
-    setIsCanceling(false);
-  }
-};
-
-
-
-
-
-
- if (result) {
-  const reviewAnswers : SubmitSessionAnswer[] = result.answers ?? [];
-
-  const normalizeLetter = (
-    value: string | null | undefined,
-  ) => value?.trim().toUpperCase() ?? "";
-
- 
-     const opponentSubmitted = opponentStatus === "completed";
- // console.log(notification)
-
-//console.log(recipientSession);
-  
-  return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-paper dark:bg-ink">
-      {/* Header */}
-      <div className="flex items-center justify-between gap-4 border-b border-paper-line px-5 py-4 dark:border-ink-line">
-        <div>
+  if (showPreviewResult && previewResult) {
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/80 px-6">
+        <div className="w-full max-w-md rounded-sm border border-paper-line bg-paper p-6 dark:border-ink-line dark:bg-ink">
           <h2 className="font-display text-[20px]">
-            {showReview ? "Answer review" : "Round complete"}
+            Preview complete
           </h2>
 
-          <p className="mt-1 text-[12.5px] text-current/55">
-            {result.correct} of {result.total} correct
+          <p className="mt-2 text-[14px] text-current/70">
+            You answered{" "}
+            {previewResult.correct_answers} of{" "}
+            {previewResult.total_questions} questions
+            correctly.
           </p>
+
+          <p className="mt-4 font-display text-[28px] text-gold-600 dark:text-gold-300">
+            {previewResult.score_percentage}%
+          </p>
+
+          <button
+            type="button"
+            onClick={() => {
+              setShowPreviewResult(false);
+              resetPreviewState();
+              onExit?.();
+            }}
+            className="focus-gold mt-6 w-full rounded-sm border border-gold-400 bg-gold-metal-soft px-5 py-2.5 text-[13.5px] font-semibold text-ink"
+          >
+            Close preview
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (result) {
+    const reviewAnswers: SubmitSessionAnswer[] =
+      result.answers ?? [];
+
+    const normalizeLetter = (
+      value: string | null | undefined,
+    ) => value?.trim().toUpperCase() ?? "";
+
+    const opponentSubmitted =
+      opponentStatus === "completed";
+
+    return (
+      <div className="fixed inset-0 z-50 flex flex-col bg-paper dark:bg-ink">
+        <div className="flex items-center justify-between gap-4 border-b border-paper-line px-5 py-4 dark:border-ink-line">
+          <div>
+            <h2 className="font-display text-[20px]">
+              {showReview
+                ? "Answer review"
+                : "Round complete"}
+            </h2>
+
+            <p className="mt-1 text-[12.5px] text-current/55">
+              {result.correct} of {result.total} correct
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              onFinish(result);
+              resetFields();
+            }}
+            className="focus-gold rounded-sm border border-gold-400 px-4 py-2 text-[13px] font-medium text-gold-600 dark:text-gold-300"
+          >
+            Done
+          </button>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            onFinish(result)
-            resetFields()
-          } }
-          className="focus-gold rounded-sm border
-           border-gold-400 px-4 py-2 text-[13px] font-medium text-gold-600 dark:text-gold-300"
-        >
-          Done
-        </button>
-      </div>
-
-      {/* Scrollable content */}
-      <div className="min-h-0 flex-1 overflow-y-auto px-5 py-8 sm:px-6">
-        <div
-          className={`mx-auto w-full ${
-            showReview ? "max-w-2xl" : "max-w-sm"
-          }`}
-        >
-          {/* Score summary */}
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="text-center"
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-8 sm:px-6">
+          <div
+            className={`mx-auto w-full ${
+              showReview ? "max-w-2xl" : "max-w-sm"
+            }`}
           >
-            <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full border border-gold-400/40 bg-gold-400/5">
-              <span className="font-display text-[28px] text-gold-600 dark:text-gold-300">
-                {result.score_percent ?? 0}%
-              </span>
-            </div>
-
-            <h3 className="mt-5 font-display text-[22px]">
-              {session.mode === "exam"
-                ? "Exam complete"
-                : "Practice complete"}
-            </h3>
-
-            <p className="mt-2 text-[14px] text-current/60">
-              You answered {result.correct} of {result.total}{" "}
-              questions correctly.
-            </p>
-
-            <button
-              type="button"
-              onClick={() => setShowReview((previous) => !previous)}
-              disabled={reviewAnswers.length === 0}
-              className="focus-gold mt-6 rounded-sm border border-gold-400 bg-gold-metal-soft px-6 py-3 text-[14px] font-semibold text-ink shadow-gold disabled:cursor-not-allowed disabled:opacity-40"
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="text-center"
             >
-              {showReview ? "Hide answer review" : "Review answers"}
-            </button>
+              <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full border border-gold-400/40 bg-gold-400/5">
+                <span className="font-display text-[28px] text-gold-600 dark:text-gold-300">
+                  {result.score_percent ?? 0}%
+                </span>
+              </div>
 
-            {reviewAnswers.length === 0 && (
-              <p
-                role="status"
-                className="mt-3 text-[12.5px] text-current/50"
-              >
-                No answer review was included in this submission
-                response.
+              <h3 className="mt-5 font-display text-[22px]">
+                {session?.mode === "exam"
+                  ? "Exam complete"
+                  : "Practice complete"}
+              </h3>
+
+              <p className="mt-2 text-[14px] text-current/60">
+                You answered {result.correct} of{" "}
+                {result.total} questions correctly.
               </p>
-            )}
-          </motion.div>
 
-          {/* Question-by-question review */}
-          {showReview && (
-            <div className="mt-10 flex flex-col gap-6">
-              {reviewAnswers.map((answer, questionIndex) => {
-                const selectedLetter = normalizeLetter(
-                  answer.selected_option,
-                );
+              <button
+                type="button"
+                onClick={() =>
+                  setShowReview((previous) => !previous)
+                }
+                disabled={reviewAnswers.length === 0}
+                className="focus-gold mt-6 rounded-sm border border-gold-400 bg-gold-metal-soft px-6 py-3 text-[14px] font-semibold text-ink shadow-gold disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {showReview
+                  ? "Hide answer review"
+                  : "Review answers"}
+              </button>
 
-                const correctLetter = normalizeLetter(
-                  answer.correct_option,
-                );
+              {reviewAnswers.length === 0 && (
+                <p
+                  role="status"
+                  className="mt-3 text-[12.5px] text-current/50"
+                >
+                  No answer review was included in this
+                  submission response.
+                </p>
+              )}
+            </motion.div>
 
-                const unanswered = selectedLetter === "";
+            {showReview && (
+              <div className="mt-10 flex flex-col gap-6">
+                {reviewAnswers.map(
+                  (answer, questionIndex) => {
+                    const selectedLetter = normalizeLetter(
+                      answer.selected_option,
+                    );
 
-                return (
-                  <section
-                    key={answer.question_id}
-                    className="rounded-sm border border-paper-line p-4 sm:p-5 dark:border-ink-line"
-                  >
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="text-[12px] font-medium uppercase tracking-wide text-current/45">
-                        Question {questionIndex + 1}
-                      </span>
+                    const correctLetter = normalizeLetter(
+                      answer.correct_option,
+                    );
 
-                      <span
-                        className={`text-[12.5px] font-medium ${
-                          unanswered
-                            ? "text-current/50"
-                            : answer.is_correct
-                              ? "text-green-600 dark:text-green-400"
-                              : "text-red-600 dark:text-red-400"
-                        }`}
+                    const unanswered =
+                      selectedLetter === "";
+
+                    return (
+                      <section
+                        key={answer.question_id}
+                        className="rounded-sm border border-paper-line p-4 sm:p-5 dark:border-ink-line"
                       >
-                        {unanswered
-                          ? "Unanswered"
-                          : answer.is_correct
-                            ? "Correct"
-                            : "Incorrect"}
-                      </span>
-                    </div>
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="text-[12px] font-medium uppercase tracking-wide text-current/45">
+                            Question {questionIndex + 1}
+                          </span>
 
-                    <h4 className="mt-3 whitespace-pre-wrap font-display text-[18px] leading-relaxed">
-                      {answer.prompt}
-                    </h4>
-
-                    <div className="mt-5 flex flex-col gap-2.5">
-                      {answer.options.map((option) => {
-                        const letter = normalizeLetter(option.label);
-
-                        const isSelected =
-                          selectedLetter !== "" &&
-                          selectedLetter === letter;
-
-                        const isCorrect =
-                          correctLetter !== "" &&
-                          correctLetter === letter;
-
-                        const isWrongSelection =
-                          isSelected && !isCorrect;
-
-                        return (
-                          <div
-                            key={option.label}
-                            className={`flex items-start gap-3 rounded-sm border px-3 py-3 ${
-                              isCorrect
-                                ? "border-green-500/60 bg-green-500/10"
-                                : isWrongSelection
-                                  ? "border-red-500/60 bg-red-500/10"
-                                  : "border-paper-line dark:border-ink-line"
+                          <span
+                            className={`text-[12.5px] font-medium ${
+                              unanswered
+                                ? "text-current/50"
+                                : answer.is_correct
+                                  ? "text-green-600 dark:text-green-400"
+                                  : "text-red-600 dark:text-red-400"
                             }`}
                           >
-                            <span className="text-[13.5px] font-medium text-current/60">
-                              {option.label}.
-                            </span>
+                            {unanswered
+                              ? "Unanswered"
+                              : answer.is_correct
+                                ? "Correct"
+                                : "Incorrect"}
+                          </span>
+                        </div>
 
-                            <div className="min-w-0 flex-1">
-                              <p className="whitespace-pre-wrap text-[14px] leading-relaxed">
-                                {option.text}
-                              </p>
+                        <h4 className="mt-3 whitespace-pre-wrap font-display text-[18px] leading-relaxed">
+                          {answer.prompt}
+                        </h4>
 
-                              {(isSelected || isCorrect) && (
-                                <p className="mt-1 text-[11.5px] text-current/60">
-                                  {isSelected && isCorrect
-                                    ? "Your answer · Correct answer"
-                                    : isCorrect
-                                      ? "Correct answer"
-                                      : "Your answer"}
-                                </p>
-                              )}
-                            </div>
+                        <div className="mt-5 flex flex-col gap-2.5">
+                          {answer.options.map((option) => {
+                            const letter = normalizeLetter(
+                              option.label,
+                            );
 
-                            {isCorrect ? (
-                              <Check className="mt-0.5 h-4 w-4 shrink-0 text-green-600 dark:text-green-400" />
-                            ) : isWrongSelection ? (
-                              <X className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />
-                            ) : null}
-                          </div>
-                        );
-                      })}
-                    </div>
+                            const isSelected =
+                              selectedLetter !== "" &&
+                              selectedLetter === letter;
 
-                    <div className="mt-5 border-t border-paper-line pt-4 dark:border-ink-line">
-                      <p className="text-[12.5px] text-current/60">
-                        Your answer:{" "}
-                        {answer.selected_option || "Unanswered"}
-                        <span className="mx-2">·</span>
-                        Correct answer:{" "}
-                        {answer.correct_option || "Unavailable"}
-                      </p>
+                            const isCorrect =
+                              correctLetter !== "" &&
+                              correctLetter === letter;
 
-                      <h5 className="mt-4 text-[13px] font-medium">
-                        Explanation
-                      </h5>
+                            const isWrongSelection =
+                              isSelected && !isCorrect;
 
-                      <p className="mt-2 whitespace-pre-wrap text-[14px] leading-relaxed text-current/70">
-                        {answer.explanation?.trim() ||
-                          "No explanation is available for this question."}
-                      </p>
-                    </div>
-                  </section>
-                );
-              })}
-            </div>
-          )}
+                            return (
+                              <div
+                                key={option.label}
+                                className={`flex items-start gap-3 rounded-sm border px-3 py-3 ${
+                                  isCorrect
+                                    ? "border-green-500/60 bg-green-500/10"
+                                    : isWrongSelection
+                                      ? "border-red-500/60 bg-red-500/10"
+                                      : "border-paper-line dark:border-ink-line"
+                                }`}
+                              >
+                                <span className="text-[13.5px] font-medium text-current/60">
+                                  {option.label}.
+                                </span>
+
+                                <div className="min-w-0 flex-1">
+                                  <p className="whitespace-pre-wrap text-[14px] leading-relaxed">
+                                    {option.text}
+                                  </p>
+
+                                  {(isSelected || isCorrect) && (
+                                    <p className="mt-1 text-[11.5px] text-current/60">
+                                      {isSelected && isCorrect
+                                        ? "Your answer · Correct answer"
+                                        : isCorrect
+                                          ? "Correct answer"
+                                          : "Your answer"}
+                                    </p>
+                                  )}
+                                </div>
+
+                                {isCorrect ? (
+                                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-green-600 dark:text-green-400" />
+                                ) : isWrongSelection ? (
+                                  <X className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />
+                                ) : null}
+                              </div>
+                            );
+                          })}
+                        </div>
+
+                        <div className="mt-5 border-t border-paper-line pt-4 dark:border-ink-line">
+                          <p className="text-[12.5px] text-current/60">
+                            Your answer:{" "}
+                            {answer.selected_option ||
+                              "Unanswered"}
+                            <span className="mx-2">·</span>
+                            Correct answer:{" "}
+                            {answer.correct_option ||
+                              "Unavailable"}
+                          </p>
+
+                          <h5 className="mt-4 text-[13px] font-medium">
+                            Explanation
+                          </h5>
+
+                          <p className="mt-2 whitespace-pre-wrap text-[14px] leading-relaxed text-current/70">
+                            {answer.explanation?.trim() ||
+                              "No explanation is available for this question."}
+                          </p>
+                        </div>
+                      </section>
+                    );
+                  },
+                )}
+              </div>
+            )}
+          </div>
         </div>
-      </div>
 
-      {/* Footer */}
-      <div className="border-t border-paper-line px-5 py-4 dark:border-ink-line">
-        <button
-          type="button"
-          onClick={() => {
-            onFinish(result)
-             resetFields()
-          }}
-          className="focus-gold mx-auto block w-full max-w-sm rounded-sm border border-gold-400 bg-gold-metal-soft px-6 py-3 text-[14px] font-semibold text-ink shadow-gold"
-        >
-          Done
-        </button>
-      </div>
-    
-      {waitingRoom === true && 
-     // sessionStatus === "running"
-      opponentSubmitted === false && session?.kind !== "solo" ?  (
-  <SessionWaitingRoom
-  refresh={refreshPeerState}
-    sessionId={acceptedSession?.session_id ?? recipientSession?.session_id ?? ""}
-    opponentUserId={participantInfo?.user_id ? participantInfo?.user_id : ""}
-    submitDeadline={session?.submit_deadline ?? null}
-    sessionKind={session?.kind ?? "peer"}
-    completedParticipants={participantsSessionCompleted}
-    totalParticipants={totalParticipants}
-      sessionStatus ={sessionStatus}
-    onSessionCompleted={() => {
-      setWaitingRoom(false);
-      showResultForSession(session?.session_id);
-    }}
-  
-  />
-) :  (
-  <SessionResultPopUp
-  notificationValue = {notification}
-    onClose={() => setNotification(null)}
-    onViewAnalysis={() => {
-     setNotification(null);
-     router?.replace("/dashboard/undergraduate/analysis")
-      // Handle view analysis logic here
-    }}
+        <div className="border-t border-paper-line px-5 py-4 dark:border-ink-line">
+          <button
+            type="button"
+            onClick={() => {
+              onFinish(result);
+              resetFields();
+            }}
+            className="focus-gold mx-auto block w-full max-w-sm rounded-sm border border-gold-400 bg-gold-metal-soft px-6 py-3 text-[14px] font-semibold text-ink shadow-gold"
+          >
+            Done
+          </button>
+        </div>
 
-  />
-)}
-    </div>
-  );
-}
+        {waitingRoom === true &&
+        opponentSubmitted === false &&
+        session?.kind !== "solo" ? (
+          <SessionWaitingRoom
+            refresh={refreshPeerState}
+            sessionId={
+              acceptedSession?.session_id ??
+              recipientSession?.session_id ??
+              ""
+            }
+            opponentUserId={
+              participantInfo?.user_id ?? ""
+            }
+            submitDeadline={
+              session?.submit_deadline ?? null
+            }
+            sessionKind={session?.kind ?? "peer"}
+            completedParticipants={
+              participantsSessionCompleted
+            }
+            totalParticipants={totalParticipants}
+            sessionStatus={sessionStatus}
+            onSessionCompleted={() => {
+              setWaitingRoom(false);
+              showResultForSession(
+                session?.session_id || "",
+              );
+            }}
+          />
+        ) : (
+          <SessionResultPopUp
+            notificationValue={notification}
+            onClose={() => setNotification(null)}
+            onViewAnalysis={() => {
+              setNotification(null);
+              router?.replace(
+                "/dashboard/undergraduate/analysis",
+              );
+            }}
+          />
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-paper dark:bg-ink">
       <div className="flex items-center justify-between border-b border-paper-line px-5 py-4 dark:border-ink-line">
         <button
           type="button"
-     onClick={()=> {
-            setShowCancelConfirm(true)
-          }} 
+          onClick={() => {
+            setShowCancelConfirm(true);
+          }}
           aria-label="Exit session"
           className="focus-gold flex h-9 w-9 items-center justify-center rounded-full text-current/50 hover:text-current"
         >
-          <X className="h-5 w-5"/>
+          <X className="h-5 w-5" />
         </button>
 
         <div className="text-[13.5px] font-medium text-current/70">
@@ -885,16 +990,26 @@ await refreshPeerState()
         </div>
 
         <div className="flex items-center gap-3">
-          {session.mode === "exam" ? (
+          {isPreview ? (
+            <span className="text-[13.5px] font-medium text-gold-600 dark:text-gold-300">
+              {previewQuestionsRemaining} free questions
+              left
+            </span>
+          ) : session?.mode === "exam" ? (
             <span className="flex items-center gap-1.5 text-[13.5px] font-medium text-gold-600 dark:text-gold-300">
-              <Clock className="h-4 w-4" strokeWidth={1.8} />
+              <Clock
+                className="h-4 w-4"
+                strokeWidth={1.8}
+              />
               {formatTime(secondsLeft)}
             </span>
           ) : null}
 
           <button
             type="button"
-            onClick={() => setShowJump((value) => !value)}
+            onClick={() =>
+              setShowJump((value) => !value)
+            }
             aria-label="Jump to question"
             className="focus-gold flex h-9 w-9 items-center justify-center rounded-full text-current/50 hover:text-current"
           >
@@ -906,27 +1021,35 @@ await refreshPeerState()
       {showJump ? (
         <div className="border-b border-paper-line bg-paper-soft px-5 py-4 dark:border-ink-line dark:bg-ink-soft">
           <div className="flex flex-wrap gap-2">
-            {questions.map((question, questionIndex) => {
-              const answered = Boolean(answers[question.id]);
-              const isCurrent = questionIndex === index;
+            {questions.map(
+              (question, questionIndex) => {
+                const answered = Boolean(
+                  answers[question.id],
+                );
 
-              return (
-                <button
-                  key={question.id}
-                  type="button"
-                  onClick={() => goTo(questionIndex)}
-                  className={`focus-gold flex h-9 w-9 items-center justify-center rounded-sm border text-[12.5px] font-medium transition-colors ${
-                    isCurrent
-                      ? "border-gold-400 bg-gold-metal-soft text-ink"
-                      : answered
-                        ? "border-gold-400/40 bg-gold-400/10 text-gold-600 dark:text-gold-300"
-                        : "border-paper-line text-current/55 dark:border-ink-line"
-                  }`}
-                >
-                  {questionIndex + 1}
-                </button>
-              );
-            })}
+                const isCurrent =
+                  questionIndex === index;
+
+                return (
+                  <button
+                    key={question.id}
+                    type="button"
+                    onClick={() =>
+                      goTo(questionIndex)
+                    }
+                    className={`focus-gold flex h-9 w-9 items-center justify-center rounded-sm border text-[12.5px] font-medium transition-colors ${
+                      isCurrent
+                        ? "border-gold-400 bg-gold-metal-soft text-ink"
+                        : answered
+                          ? "border-gold-400/40 bg-gold-400/10 text-gold-600 dark:text-gold-300"
+                          : "border-paper-line text-current/55 dark:border-ink-line"
+                    }`}
+                  >
+                    {questionIndex + 1}
+                  </button>
+                );
+              },
+            )}
           </div>
         </div>
       ) : null}
@@ -953,11 +1076,13 @@ await refreshPeerState()
                   answers[current.id] === option.id;
 
                 const isCorrectAnswer =
+                  !isPreview &&
                   isPractice &&
                   hasRevealed &&
                   revealedAnswer === option.id;
 
                 const isWrongSelection =
+                  !isPreview &&
                   isPractice &&
                   hasRevealed &&
                   selected &&
@@ -967,7 +1092,9 @@ await refreshPeerState()
                   <button
                     key={option.id}
                     type="button"
-                    onClick={() => selectOption(option.id)}
+                    onClick={() =>
+                      selectOption(option.id)
+                    }
                     className={`focus-gold flex w-full cursor-pointer items-center gap-3 rounded-sm border px-4 py-3.5 text-left transition-colors ${
                       isCorrectAnswer
                         ? "border-green-500 bg-green-500/10"
@@ -1004,11 +1131,11 @@ await refreshPeerState()
               })}
             </div>
 
-            {isPractice && hasRevealed ? (
-              <div className="mt-6 rounded-sm border border-paper-line bg-paper-soft p-4
-               dark:border-ink-line dark:bg-ink-soft">
+            {!isPreview && isPractice && hasRevealed ? (
+              <div className="mt-6 rounded-sm border border-paper-line bg-paper-soft p-4 dark:border-ink-line dark:bg-ink-soft">
                 <div className="flex flex-wrap items-center gap-2">
-                  {answers[current.id] === revealedAnswer ? (
+                  {answers[current.id] ===
+                  revealedAnswer ? (
                     <span className="flex items-center gap-1.5 text-[13px] font-medium text-green-600 dark:text-green-400">
                       <Check
                         className="h-4 w-4"
@@ -1018,7 +1145,10 @@ await refreshPeerState()
                     </span>
                   ) : (
                     <span className="flex items-center gap-1.5 text-[13px] font-medium text-red-500">
-                      <X className="h-4 w-4" strokeWidth={2.5} />
+                      <X
+                        className="h-4 w-4"
+                        strokeWidth={2.5}
+                      />
                       Incorrect
                     </span>
                   )}
@@ -1034,7 +1164,8 @@ await refreshPeerState()
                   </p>
                 ) : (
                   <p className="mt-3 text-[13.5px] text-current/50">
-                    No explanation is available for this question.
+                    No explanation is available for this
+                    question.
                   </p>
                 )}
               </div>
@@ -1060,11 +1191,25 @@ await refreshPeerState()
         {index === questions.length - 1 ? (
           <button
             type="button"
-            onClick={handleSubmit}
-            disabled={submitting}
+            onClick={
+              isPreview
+                ? handlePreviewSubmit
+                : handleSubmit
+            }
+            disabled={
+              isPreview
+                ? isSubmittingPreview
+                : submitting
+            }
             className="focus-gold rounded-sm border border-gold-400 bg-gold-metal-soft px-6 py-2.5 text-[13.5px] font-semibold text-ink shadow-gold transition-transform hover:scale-[1.02] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {submitting ? "Submitting..." : "Submit"}
+            {isPreview
+              ? isSubmittingPreview
+                ? "Submitting..."
+                : "Submit preview"
+              : submitting
+                ? "Submitting..."
+                : "Submit"}
           </button>
         ) : (
           <div className="flex items-center gap-2">
@@ -1086,16 +1231,58 @@ await refreshPeerState()
           </div>
         )}
       </div>
-    <CancelSessionModal
-  open={showCancelConfirm}
-  sessionKind={session?.kind ?? "solo"}
-  isCanceling={isCanceling}
-  onCancel={handleCancelSession}
-  onContinue={() => setShowCancelConfirm(false)}
-/>
-    </div>
-    
-  );
-  
 
+      {isPreview ? (
+        <div
+          className={`fixed inset-0 z-[60] flex items-center justify-center bg-ink/80 px-6 ${
+            showCancelConfirm ? "" : "hidden"
+          }`}
+        >
+          <div className="w-full max-w-sm rounded-sm border border-paper-line bg-paper p-6 dark:border-ink-line dark:bg-ink">
+            <h2 className="font-display text-[18px]">
+              Exit preview?
+            </h2>
+
+            <p className="mt-2 text-[14px] text-current/70">
+              Your preview progress will not be saved.
+            </p>
+
+            <div className="mt-6 flex gap-3">
+              <button
+                type="button"
+                onClick={() =>
+                  setShowCancelConfirm(false)
+                }
+                className="focus-gold flex-1 rounded-sm border border-paper-line px-4 py-2.5 text-[13.5px] font-medium"
+              >
+                Continue
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowCancelConfirm(false);
+                  resetPreviewState();
+                  onExit?.();
+                }}
+                className="focus-gold flex-1 rounded-sm border border-red-500 bg-red-500/10 px-4 py-2.5 text-[13.5px] font-semibold text-red-600 dark:text-red-400"
+              >
+                Exit
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <CancelSessionModal
+          open={showCancelConfirm}
+          sessionKind={session?.kind ?? "solo"}
+          isCanceling={isCanceling}
+          onCancel={handleCancelSession}
+          onContinue={() =>
+            setShowCancelConfirm(false)
+          }
+        />
+      )}
+    </div>
+  );
 }

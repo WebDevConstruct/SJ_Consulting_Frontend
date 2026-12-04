@@ -503,6 +503,7 @@ setRecipientSession( {
   session={activeSession && activeSession.session_id?.length > 1 ? activeSession : 
     acceptedSession?.status === "running" && acceptedSession?.kind === "peer" ? acceptedSession :
      acceptedSession?.status !== "running" && recipientSession?.kind === "peer" && recipientSession?.status === "running" ? recipientSession : null  }
+     preview={null}
   onExit={() => {
     setRunnerOpen(false);
     setAcceptedSession({} as StartedSession & {status : string});
@@ -532,13 +533,7 @@ profile = "aspirant"
     setModal("timing");
   }}
   setRunningSession={setRunnerOpen}
-  
-
-    // In the next step, replace this with a dedicated
-    // get_peer_session(sessionId) RPC so the invitee receives
-    // the exact same question snapshot without creating a new session.
-  
-/>
+  />
 
 
     
