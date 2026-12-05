@@ -12,8 +12,9 @@ import {
 import { useStatusToast} from "@components/ui/status-toast";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
+import { useGlobalContext } from "../../../../../../../Context";
 
-type Course = {
+export type Course = {
   id: string;
   course_title: string;
   course_code: string;
@@ -42,12 +43,11 @@ export default function StudyMaterialsPage() {
   const {showToast} = useStatusToast()
   const [isLoading, setIsLoading] = useState(true);
   const [courses, setCourses] = useState<Course[]>([]);
-  const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
+  const { selectedCourse, setSelectedCourse, setGetCourse} = useGlobalContext()
   const [topics, setTopics] = useState<CourseTopic[]>([]);
   const [selectedTopic, setSelectedTopic] = useState<CourseTopic | null>(null);
   const [isLoadingTopics, setIsLoadingTopics] = useState(false);
 
-const [userCourseAccess, setUserCourseAccess] = useState<boolean>(false)
 
   // const CheckCourseAccess = useCallback(async(userId : string, course : Course)=>  {
 
@@ -148,7 +148,7 @@ const loadCourses = useCallback(async () => {
 
     // 3. Load only published courses that are both eligible
     // and fully unlocked.
-    console.log(eligibleCourseIds);
+   
     const { data, error } = await supabase
       .from("courses")
       .select(
@@ -157,7 +157,7 @@ const loadCourses = useCallback(async () => {
       .eq("status", "published")
       .in("id", eligibleCourseIds)
       .order("course_title", { ascending: true });
-console.log(data);
+
     if (error) {
       console.error("Failed to load courses:", error);
       setCourses([]);
@@ -393,7 +393,9 @@ loadCourses();
                 <p className="mt-3 text-[14px] text-current/60">
                   Unlock the course to have full premium access to {selectedCourse?.course_code}.
                 </p>
-                <Link href="/dashboard/undergraduate/study/cbt"
+                <Link onClick={()=> {
+                  setGetCourse(true)
+                }}href="/dashboard/undergraduate/study/cbt"
                 className=" focus-gold flex justify-center items-center w-full rounded-sm border text-center self-center
              border-gold-400 bg-gold-metal-soft px-5 py-6 ">
                         <p  className="text-[14px] font-semibold text-ink">

@@ -17,6 +17,7 @@ import { CbtRunnerOverlay } from "../study";
 import { StartedSession } from "@/lib/study/cbt-api";
 import { createClient} from "@lib/supabase/client";
 
+
 type CBTPageProps = {
   onStudyCourse: (course: StudentCourse) => void;
   onBuyCourse: (course: StudentCourse) => void;
@@ -28,7 +29,7 @@ const CBTPage = ({ onStudyCourse,
     onTestCourse,
     }: CBTPageProps) => {
       
-  const { showToast } = useStatusToast();
+
 
   const [paymentCourse, setPaymentCourse] = useState<StudentCourse | null>(null);
   const [paymentOpen, setPaymentOpen] = useState(false);
@@ -37,24 +38,36 @@ const CBTPage = ({ onStudyCourse,
   const [error, setError] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [accessChoiceCourse, setAccessChoiceCourse] = useState<StudentCourse | null>({} as StudentCourse | null);
-  const [accessChoiceOpen, setAccessChoiceOpen] = useState<boolean>(false)
+
 
   const [multiplayerSession, setMultiplayerSession] =
     useState<MultiplayerSessionNotification | null>(null);
-const {previewSessionState,  previewSessionOpen, setPreviewSessionOpen} = useGlobalContext();
+const {previewSessionState,  previewSessionOpen, setPreviewSessionOpen,
+  selectedCourse, getCourse, accessChoiceOpen, setAccessChoiceOpen
+} = useGlobalContext();
 const [userIdTransfer, setUserIdTransfer] = useState<string>("");
 
 
 
-const retrieveUserDetails = async()=> { 
-  const response = await supabase.auth.getUser()
-  const userId = response?.data?.user?.id;
-  setUserIdTransfer(userId || "")
-}
-  useEffect(() => {
-    const controller = new AbortController();
+// const retrieveUserDetails = async()=> { 
+//   const response = await supabase.auth.getUser()
+//   const userId = response?.data?.user?.id;
+//   setUserIdTransfer(userId || "")
+// }
 
-    const loadCourses = async () => {
+
+const messagePrompt = (course : StudentCourse | null)=> {
+
+  if(!course) return;
+   if((course?.course_title === selectedCourse?.course_title ||  course?.course_title === previewSessionState?.course_title) && getCourse === true){
+      setAccessChoiceOpen(true);
+      setAccessChoiceCourse(course)
+   }
+}
+
+// const controller = new AbortController();
+//Create Course Load Outside
+ const loadCourses = async () => {
       setLoading(true);
       setError("");
 
@@ -63,10 +76,22 @@ const retrieveUserDetails = async()=> {
           method: "GET",
           credentials: "same-origin",
           cache: "no-store",
-          signal: controller.signal,
+        
         });
 
         const result = (await response.json()) as StudentCBTCoursesResponse;
+          
+  
+  const courses = result?.courses;
+  const courseDetailsForMessagePrompt = courses?.find((course)=>(
+    (course.course_title === selectedCourse?.course_title)
+   ) )  
+      
+  const normalizedMessagepromptInput = courseDetailsForMessagePrompt ?  courseDetailsForMessagePrompt : null
+
+  messagePrompt(normalizedMessagepromptInput)
+  
+
 
         if (!response.ok) {
           throw new Error(result.error ?? "Unable to load your CBT courses.");
@@ -75,23 +100,25 @@ const retrieveUserDetails = async()=> {
         setData(result);
         setMultiplayerSession(result.multiplayer_session);
       } catch (loadError) {
-        if (!controller.signal.aborted) {
+     
           setError(
             loadError instanceof Error
               ? loadError.message
               : "Unable to load your CBT courses.",
           );
-        }
+        
       } finally {
-        if (!controller.signal.aborted) {
+       
           setLoading(false);
-        }
+        
       }
     };
+  useEffect(() => {
+  
+   
+void loadCourses();
 
-    void loadCourses();
-
-    return () => controller.abort();
+   // return () => controller.abort();
   }, []);
 
   const filteredCourses = useMemo(() => {
@@ -248,11 +275,7 @@ const retrieveUserDetails = async()=> {
                     <Button
                       className="w-full py-4"
                       text={
-                        isLocked
-                          ? course.price_amount
-                            ? `Get Now — ${course.price_currency} ${course.price_amount}`
-                            : "Get Now"
-                          : "Study"
+                       `Try For Free`
                       }
                       type="button"
                       onClick={() => handlePrimaryAction(course)}
@@ -308,8 +331,8 @@ const retrieveUserDetails = async()=> {
               open={previewSessionOpen}
               session={null}
               preview={previewSessionState}
-              onExit={() => setPreviewSessionOpen(false)}
-              submitDeadline = {null  }
+              onExit={loadCourses}
+              submitDeadline = {null}
               onFinish={()=> {}}
               userId = {userIdTransfer}
             />

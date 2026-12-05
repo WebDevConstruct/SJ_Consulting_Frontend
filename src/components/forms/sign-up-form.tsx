@@ -209,7 +209,7 @@ if(data.user){
 
       if (signUpError) {
        
-       console.log(signUpError)
+  
     console.error("AUTH_SIGNUP_ERROR", {
       status: signUpError.status,
       code: signUpError.code,

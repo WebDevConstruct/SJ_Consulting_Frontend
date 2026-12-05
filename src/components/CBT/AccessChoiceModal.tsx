@@ -6,6 +6,7 @@ import { Book, Lock, Sparkles, X } from "lucide-react";
 
 import { Button } from "@components/Button";
 import type { StudentCourse } from "./cbt-types";
+import { useGlobalContext } from "../../../Context";
 
 type AccessChoiceModalProps = {
   open: boolean;
@@ -26,6 +27,8 @@ const AccessChoiceModal = ({
   onBuyNow,
 
 }: AccessChoiceModalProps) => {
+
+  const {setSelectedCourse, setPreviewSessionState, setGetCourse} = useGlobalContext()
   useEffect(() => {
     if (!open) return;
 
@@ -59,7 +62,13 @@ const AccessChoiceModal = ({
       >
         <button
           type="button"
-          onClick={onClose}
+          onClick={()=> {
+            setSelectedCourse(null);
+            setPreviewSessionState(null);
+            setGetCourse(false);
+            onClose();
+
+          }}
           aria-label="Close access options"
           className="absolute right-4 top-4 rounded-full p-2 text-ink/50 transition hover:bg-paper-soft hover:text-ink dark:text-paper/50 dark:hover:bg-ink dark:hover:text-paper"
         >

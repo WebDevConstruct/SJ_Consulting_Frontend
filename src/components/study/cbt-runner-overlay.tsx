@@ -26,13 +26,14 @@ import {
 } from "../CBT/cbt-types";
 import Link from "next/link";
 import { SubjectSelectModal } from "./subject-select-modal";
+import { DiJava } from "react-icons/di";
 
 interface CbtRunnerOverlayProps {
   profile: "aspirant" | "undergraduate";
   open: boolean;
   session: StartedSession | null;
   preview: PreviewSession | null;
-  onExit?: () => void;
+  onExit : () => void;
   submitDeadline?: string | null;
   onFinish: (result: SubmitCbtSessionResult) => void;
   userId?: string;
@@ -149,6 +150,9 @@ export function CbtRunnerOverlay({
     setRecipientSession,
     acceptedSession,
     recipientSession,
+    setGetCourse,
+    setPreviewSessionOpen,
+    setAccessChoiceOpen,
   } = useGlobalContext();
 
   const { notification, showResultForSession } =
@@ -295,6 +299,7 @@ export function CbtRunnerOverlay({
 
   const resetPreviewState = () => {
     setPreviewQuestions([]);
+    setPreviewSessionOpen(false);
     setPreviewResult(null);
     setShowPreviewResult(false);
     setAnswers({});
@@ -497,6 +502,7 @@ export function CbtRunnerOverlay({
       }
 
       setPreviewResult(submitResult);
+     // setPreviewSessionOpen(false)
       setShowPreviewResult(true);
     } finally {
       setIsSubmittingPreview(false);
@@ -681,24 +687,30 @@ export function CbtRunnerOverlay({
             onClick={() => {
               setShowPreviewResult(false);
               resetPreviewState();
-              onExit?.();
+            //  onExit();
             }}
             className="focus-gold mt-6  rounded-sm border w-1/2
              border-gold-400 bg-gold-metal-soft px-5 py-2.5 text-[13.5px] font-semibold text-ink"
           >
             Close preview
           </button>
-            <Link onClick={()=> {
+            <div 
+            onClick={()=> {
+
               setShowPreviewResult(false);
+              setGetCourse(true)
+              onExit()
+              resetPreviewState();
+               // setAccessChoiceOpen(true)
             }}
-             href="/dashboard/undergraduate/study/cbt"
+            // href="/dashboard/undergraduate/study/cbt"
                  className="focus-gold mt-6 w-1/2 rounded-sm border
              border-gold-400 bg-gold-metal-soft px-5 py-2.5 flex justify-center">
 
               <p className="text-[13.5px] font-semibold text-ink">
                  Get Now
                  </p>   
-                </Link>
+                </div>
                 </div>
         </div>
       </div>

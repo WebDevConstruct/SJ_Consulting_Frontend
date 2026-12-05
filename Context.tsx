@@ -6,6 +6,7 @@ import { SessionNotification } from "@/components/SessionResultPopUp";
 import {usermetadata} from "@/types/UserTypes";
 import {createClient} from "@lib/supabase/client";
 import { useRouter} from "next/navigation";
+import type { Course } from "@/app/(dashboard)/dashboard/undergraduate/study/materials/page";
 
 export interface signUpStateType{
          codeSent : boolean,
@@ -85,7 +86,13 @@ type contextTypes = {
     previewSessionState : PreviewSession | null,
     setPreviewSessionState : React.Dispatch<React.SetStateAction<PreviewSession | null>>,
     previewSessionOpen : boolean,
-    setPreviewSessionOpen : React.Dispatch<React.SetStateAction<boolean>>
+    setPreviewSessionOpen : React.Dispatch<React.SetStateAction<boolean>>,
+    selectedCourse : Course | null,
+    setSelectedCourse : React.Dispatch<React.SetStateAction<Course | null>>,
+    getCourse : boolean,
+    setGetCourse : React.Dispatch<React.SetStateAction<boolean>>,
+    accessChoiceOpen :  boolean,
+    setAccessChoiceOpen :  React.Dispatch<React.SetStateAction<boolean>>,
 }
 const contextTree : React.Context<contextTypes> = createContext({} as contextTypes);
 export const useGlobalContext =()=> useContext(contextTree);
@@ -118,7 +125,8 @@ export const ContextProvider = ({children}: {children ?: React.ReactNode})=> {
       status : "pending"
     } )
     const [previewSessionState, setPreviewSessionState] = useState<PreviewSession | null>(null);
-      const [previewSessionOpen, setPreviewSessionOpen] = useState<boolean>(false)
+      const [previewSessionOpen, setPreviewSessionOpen] = useState<boolean>(false);
+      const [accessChoiceOpen, setAccessChoiceOpen] = useState<boolean>(false)
     const [acceptedSession, setAcceptedSession] = useState<StartedSession & {status : string}>( { 
         session_id: "",
       kind: "peer",
@@ -132,7 +140,10 @@ export const ContextProvider = ({children}: {children ?: React.ReactNode})=> {
       status : "pending"
     } 
     );
-    const [course, setCourse] = useState<CourseResponse["course"] | null>(null);
+    //Course Response for CBT
+   const [course, setCourse] = useState<CourseResponse["course"] | null>()
+      const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
+      const [getCourse, setGetCourse] = useState<boolean>(false)
     const [recipientSession, setRecipientSession] = useState<StartedSession & {status : string}>({ 
         session_id: "",
       kind: "peer",
@@ -166,7 +177,7 @@ useEffect(()=> {
    UpdateUserInfo()
 },[])
     const hold ={
-        signUpState, course, setCourse,
+        signUpState, 
         setSignUpState,
         OtpValues,
         setOtpValues,
@@ -185,7 +196,12 @@ useEffect(()=> {
         activeSession, setActiveSession,
          paymentRequest, setPaymentRequest,
          previewSessionState, setPreviewSessionState,
-         previewSessionOpen, setPreviewSessionOpen
+         previewSessionOpen, setPreviewSessionOpen,
+         selectedCourse, setSelectedCourse,
+         getCourse, setGetCourse,
+         accessChoiceOpen, setAccessChoiceOpen,
+         course, setCourse
+           
     }
     return (
         <contextTree.Provider value={hold}>
