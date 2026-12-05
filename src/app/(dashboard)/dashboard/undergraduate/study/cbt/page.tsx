@@ -106,12 +106,6 @@ if(response.ok && paymentRequest?.status === "pending_payment"){
         title: "Receipt Sent!!",
         message: `Your payment is being reviewed.`,
       });
-    }else if(response.ok && !paymentRequest?.status && paymentRequest === null){
-     showToast({
-        kind: "info",
-        title: "Receipt Sent!!",
-        message: `Your payment is being reviewed, you can contact SJ Eduhub.`,
-      });
     }
 
       //router.refresh();
