@@ -36,6 +36,7 @@ export const InputArray: SetupInput[] = [
       "Engineering",
       "Clinical Sciences",
       "Management Sciences",
+      "Communication Studies",
       "Environmental Sciences",
       "Law",
       "Sciences",

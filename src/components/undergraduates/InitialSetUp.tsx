@@ -136,6 +136,11 @@ const InitialSetUp = ({
           facultyDepartments.facultyOfManagementSciences,
         );
         break;
+        case "Communication Studies":
+        setDepartmentalArray(
+          facultyDepartments.facultyOfCommunicationStudies
+        );
+        break;
 
       case "Environmental Sciences":
         setDepartmentalArray(

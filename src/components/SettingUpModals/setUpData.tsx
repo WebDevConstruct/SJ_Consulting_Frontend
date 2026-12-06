@@ -62,6 +62,9 @@ export const facultyDepartments = {
     "Physiotherapy",
     "Radiography"
   ],
+facultyOfCommunicationStudies: [
+  "Mass Communication"
+],
   facultyOfDentalSciences: [
     "Dentistry"
   ],
