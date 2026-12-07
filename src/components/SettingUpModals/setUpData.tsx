@@ -44,7 +44,7 @@ export const facultyDepartments = {
     "Creative Arts",
     "English Language",
     "European Languages (French, Russian, German)",
-    "History & Strategic Studies",
+    "History & International Studies",
     "Linguistics, African and Asian Studies (Linguistics/Igbo, Linguistics/Yoruba, Chinese, Linguistics)",
     "Philosophy",
     "Christian Religious Studies",
