@@ -166,6 +166,9 @@ const InitialSetUp = ({
         );
         break;
 
+        case "Life Science":
+           facultyDepartments?.facultyOfLifeScience;
+           break;
       default:
         setDepartmentalArray([]);
     }

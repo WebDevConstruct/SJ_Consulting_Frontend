@@ -31,6 +31,7 @@ export const InputArray: SetupInput[] = [
     dropdown: [
       "Arts",
       "Education",
+      "Life Science",
       "Basic Medical Sciences",
       "Dental Sciences",
       "Engineering",

@@ -146,6 +146,9 @@ facultyOfCommunicationStudies: [
     "Social Standards",
     "Social Work",
     "Sociology"
+  ],
+  facultyOfLifeScience : [
+    "marine science"
   ]
 };
 
