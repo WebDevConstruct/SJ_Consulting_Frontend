@@ -116,7 +116,7 @@ if (!response.ok) {
         <p className="mt-6 text-center text-sm text-ink/60 dark:text-paper/60">
           Remembered your password?{" "}
           <Link
-            href="/login"
+            href="/signin"
             className="font-semibold text-gold-700 underline-offset-4 hover:underline dark:text-gold-200"
           >
             Sign in
